@@ -1,0 +1,3053 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kubernetes Services — Complete Masterclass</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@400;600;700;800&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-primary: #0a0e1a;
+  --bg-secondary: #0f1525;
+  --bg-card: #141929;
+  --bg-code: #0d1117;
+  --border: #1e2d4a;
+  --border-bright: #2a4a7f;
+  --accent: #3b82f6;
+  --accent-bright: #60a5fa;
+  --accent-glow: rgba(59,130,246,0.15);
+  --cyan: #06b6d4;
+  --green: #10b981;
+  --yellow: #f59e0b;
+  --red: #ef4444;
+  --purple: #8b5cf6;
+  --pink: #ec4899;
+  --text-primary: #e2e8f0;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --text-code: #a5f3fc;
+  --sidebar-width: 280px;
+  --header-height: 60px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: 'IBM Plex Sans', sans-serif;
+  font-size: 15px;
+  line-height: 1.75;
+}
+
+/* ─── HEADER ─────────────────────────────────────────────────── */
+.site-header {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  height: var(--header-height);
+  background: rgba(10,14,26,0.95);
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(12px);
+  display: flex; align-items: center; padding: 0 24px;
+  gap: 16px;
+}
+.site-header .logo {
+  font-family: 'Syne', sans-serif; font-weight: 800; font-size: 18px;
+  color: var(--accent-bright); letter-spacing: -0.5px;
+  display: flex; align-items: center; gap: 10px;
+}
+.logo-k8s {
+  width: 32px; height: 32px;
+  background: linear-gradient(135deg, #326ce5, #60a5fa);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 900; color: white;
+}
+.header-badge {
+  background: var(--accent-glow); border: 1px solid var(--border-bright);
+  color: var(--accent-bright); font-size: 11px; font-weight: 500;
+  padding: 2px 10px; border-radius: 20px; font-family: 'JetBrains Mono', monospace;
+}
+
+/* ─── LAYOUT ──────────────────────────────────────────────────── */
+.layout {
+  display: flex;
+  padding-top: var(--header-height);
+  min-height: 100vh;
+}
+
+/* ─── SIDEBAR ─────────────────────────────────────────────────── */
+.sidebar {
+  width: var(--sidebar-width); min-width: var(--sidebar-width);
+  position: sticky; top: var(--header-height);
+  height: calc(100vh - var(--header-height));
+  overflow-y: auto; overflow-x: hidden;
+  background: var(--bg-secondary);
+  border-right: 1px solid var(--border);
+  padding: 20px 0;
+}
+.sidebar::-webkit-scrollbar { width: 4px; }
+.sidebar::-webkit-scrollbar-track { background: transparent; }
+.sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+.sidebar-section { padding: 0 16px 8px; }
+.sidebar-label {
+  font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase;
+  color: var(--text-muted); font-weight: 600; padding: 8px 8px 4px;
+  font-family: 'JetBrains Mono', monospace;
+}
+.sidebar-link {
+  display: flex; align-items: center; gap: 8px;
+  padding: 5px 8px; border-radius: 6px;
+  color: var(--text-secondary); text-decoration: none;
+  font-size: 12.5px; font-weight: 400; transition: all 0.15s;
+  line-height: 1.4;
+}
+.sidebar-link:hover { background: var(--accent-glow); color: var(--accent-bright); }
+.sidebar-link .num {
+  font-family: 'JetBrains Mono', monospace; font-size: 10px;
+  color: var(--text-muted); min-width: 20px;
+}
+.sidebar-link.active { background: var(--accent-glow); color: var(--accent-bright); border-left: 2px solid var(--accent); }
+
+/* ─── MAIN CONTENT ────────────────────────────────────────────── */
+.main {
+  flex: 1; max-width: calc(100vw - var(--sidebar-width));
+  padding: 48px 56px 80px;
+  overflow-x: hidden;
+}
+
+/* ─── HERO ────────────────────────────────────────────────────── */
+.hero {
+  margin-bottom: 64px;
+  padding: 48px;
+  background: linear-gradient(135deg, rgba(59,130,246,0.08) 0%, rgba(8,145,178,0.06) 100%);
+  border: 1px solid var(--border-bright);
+  border-radius: 16px;
+  position: relative; overflow: hidden;
+}
+.hero::before {
+  content: '';
+  position: absolute; top: -40px; right: -40px;
+  width: 200px; height: 200px;
+  background: radial-gradient(circle, rgba(59,130,246,0.15) 0%, transparent 70%);
+  border-radius: 50%;
+}
+.hero-tag {
+  font-family: 'JetBrains Mono', monospace; font-size: 11px;
+  color: var(--cyan); letter-spacing: 2px; text-transform: uppercase;
+  margin-bottom: 16px; display: block;
+}
+.hero h1 {
+  font-family: 'Syne', sans-serif; font-weight: 800; font-size: 42px;
+  line-height: 1.15; letter-spacing: -1px;
+  background: linear-gradient(135deg, #e2e8f0 0%, #60a5fa 50%, #06b6d4 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  margin-bottom: 16px;
+}
+.hero p {
+  color: var(--text-secondary); font-size: 16px; max-width: 620px; line-height: 1.7;
+}
+.hero-meta {
+  display: flex; gap: 24px; margin-top: 28px; flex-wrap: wrap;
+}
+.hero-stat {
+  display: flex; flex-direction: column; gap: 2px;
+}
+.hero-stat .val {
+  font-family: 'Syne', sans-serif; font-weight: 700; font-size: 22px; color: var(--accent-bright);
+}
+.hero-stat .lbl { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+
+/* ─── SECTION ─────────────────────────────────────────────────── */
+.section {
+  margin-bottom: 72px; scroll-margin-top: 80px;
+}
+.section-header {
+  display: flex; align-items: center; gap: 16px;
+  margin-bottom: 32px; padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+.section-num {
+  font-family: 'JetBrains Mono', monospace; font-size: 12px;
+  color: var(--accent); background: var(--accent-glow);
+  border: 1px solid var(--border-bright); border-radius: 6px;
+  padding: 2px 10px; white-space: nowrap;
+}
+.section-header h2 {
+  font-family: 'Syne', sans-serif; font-weight: 700; font-size: 26px;
+  color: var(--text-primary); letter-spacing: -0.5px;
+}
+.subsection {
+  margin-bottom: 36px; scroll-margin-top: 80px;
+}
+.subsection h3 {
+  font-family: 'Syne', sans-serif; font-weight: 600; font-size: 18px;
+  color: var(--accent-bright); margin-bottom: 12px;
+  display: flex; align-items: center; gap: 10px;
+}
+.subsection h3::before {
+  content: '▸'; color: var(--accent); font-size: 12px;
+}
+.subsection h4 {
+  font-size: 15px; font-weight: 600; color: var(--text-primary);
+  margin: 20px 0 8px; padding-left: 12px;
+  border-left: 3px solid var(--accent);
+}
+p { margin-bottom: 14px; color: var(--text-secondary); }
+strong { color: var(--text-primary); font-weight: 600; }
+
+/* ─── CODE BLOCKS ─────────────────────────────────────────────── */
+.code-block {
+  margin: 20px 0; border-radius: 10px; overflow: hidden;
+  border: 1px solid var(--border); background: var(--bg-code);
+}
+.code-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 16px; background: rgba(30,45,74,0.5);
+  border-bottom: 1px solid var(--border);
+}
+.code-lang {
+  font-family: 'JetBrains Mono', monospace; font-size: 11px;
+  color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px;
+}
+.copy-btn {
+  background: none; border: 1px solid var(--border); color: var(--text-muted);
+  font-size: 11px; padding: 2px 10px; border-radius: 4px; cursor: pointer;
+  font-family: 'JetBrains Mono', monospace; transition: all 0.15s;
+}
+.copy-btn:hover { border-color: var(--accent); color: var(--accent-bright); }
+pre {
+  padding: 20px; overflow-x: auto; font-family: 'JetBrains Mono', monospace;
+  font-size: 13px; line-height: 1.65;
+  color: var(--text-code);
+}
+pre::-webkit-scrollbar { height: 4px; }
+pre::-webkit-scrollbar-track { background: transparent; }
+pre::-webkit-scrollbar-thumb { background: var(--border); }
+code { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; }
+.inline-code {
+  background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.2);
+  color: var(--text-code); border-radius: 4px; padding: 1px 6px;
+  font-family: 'JetBrains Mono', monospace; font-size: 12.5px;
+}
+
+/* YAML syntax colors */
+.y-key { color: #7dd3fc; }
+.y-val { color: #86efac; }
+.y-str { color: #fde68a; }
+.y-comment { color: #475569; font-style: italic; }
+.y-num { color: #f9a8d4; }
+.y-type { color: #c084fc; }
+.cmd-prompt { color: var(--cyan); }
+.cmd-output { color: #64748b; }
+.cmd-highlight { color: #fbbf24; }
+
+/* ─── CALLOUT BOXES ───────────────────────────────────────────── */
+.callout {
+  border-radius: 10px; padding: 16px 20px; margin: 20px 0;
+  border-left: 4px solid; display: flex; gap: 14px;
+}
+.callout-icon { font-size: 18px; line-height: 1.4; flex-shrink: 0; }
+.callout-body { flex: 1; }
+.callout-title { font-weight: 600; font-size: 13px; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+.callout-body p { margin-bottom: 6px; font-size: 13.5px; }
+
+.callout.analogy {
+  background: rgba(6,182,212,0.06); border-color: var(--cyan);
+}
+.callout.analogy .callout-title { color: var(--cyan); }
+
+.callout.tip {
+  background: rgba(16,185,129,0.06); border-color: var(--green);
+}
+.callout.tip .callout-title { color: var(--green); }
+
+.callout.warning {
+  background: rgba(245,158,11,0.07); border-color: var(--yellow);
+}
+.callout.warning .callout-title { color: var(--yellow); }
+
+.callout.interview {
+  background: rgba(139,92,246,0.08); border-color: var(--purple);
+}
+.callout.interview .callout-title { color: var(--purple); }
+
+.callout.note {
+  background: rgba(59,130,246,0.06); border-color: var(--accent);
+}
+.callout.note .callout-title { color: var(--accent-bright); }
+
+.callout.danger {
+  background: rgba(239,68,68,0.07); border-color: var(--red);
+}
+.callout.danger .callout-title { color: var(--red); }
+
+/* ─── DIAGRAM ─────────────────────────────────────────────────── */
+.diagram {
+  background: var(--bg-code); border: 1px solid var(--border);
+  border-radius: 10px; padding: 24px; margin: 20px 0;
+  overflow-x: auto;
+}
+.diagram-title {
+  font-family: 'JetBrains Mono', monospace; font-size: 11px;
+  color: var(--accent); letter-spacing: 1px; text-transform: uppercase;
+  margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 8px;
+}
+.diagram pre {
+  padding: 0; color: var(--text-secondary); font-size: 12.5px;
+  line-height: 1.55;
+}
+.d-box { color: #7dd3fc; }
+.d-arrow { color: #f59e0b; }
+.d-label { color: #86efac; }
+.d-note { color: #94a3b8; }
+
+/* ─── TABLES ──────────────────────────────────────────────────── */
+table {
+  width: 100%; border-collapse: collapse; margin: 20px 0;
+  font-size: 13.5px;
+}
+th {
+  background: rgba(59,130,246,0.1); color: var(--accent-bright);
+  padding: 10px 14px; text-align: left; font-weight: 600;
+  border-bottom: 2px solid var(--border-bright);
+  font-family: 'Syne', sans-serif; font-size: 13px;
+}
+td {
+  padding: 9px 14px; border-bottom: 1px solid var(--border);
+  color: var(--text-secondary); vertical-align: top;
+}
+tr:hover td { background: rgba(59,130,246,0.03); }
+
+/* ─── SERVICE TYPE CARDS ──────────────────────────────────────── */
+.service-cards {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px; margin: 24px 0;
+}
+.service-card {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 12px; padding: 20px;
+  transition: all 0.2s;
+}
+.service-card:hover {
+  border-color: var(--border-bright);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+}
+.sc-icon { font-size: 24px; margin-bottom: 10px; }
+.sc-name {
+  font-family: 'Syne', sans-serif; font-weight: 700; font-size: 16px;
+  color: var(--text-primary); margin-bottom: 6px;
+}
+.sc-badge {
+  display: inline-block; font-family: 'JetBrains Mono', monospace;
+  font-size: 10px; padding: 2px 8px; border-radius: 4px;
+  margin-bottom: 10px;
+}
+.sc-desc { font-size: 12.5px; color: var(--text-muted); }
+
+/* ─── LISTS ───────────────────────────────────────────────────── */
+ul, ol { padding-left: 24px; margin-bottom: 14px; }
+li { color: var(--text-secondary); margin-bottom: 6px; font-size: 14px; }
+li strong { color: var(--text-primary); }
+
+/* ─── INTERVIEW Q&A ───────────────────────────────────────────── */
+.qa-item {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 10px; margin-bottom: 16px; overflow: hidden;
+}
+.qa-q {
+  padding: 14px 18px; background: rgba(139,92,246,0.08);
+  border-bottom: 1px solid var(--border);
+  font-weight: 600; font-size: 14px; color: var(--text-primary);
+  display: flex; align-items: flex-start; gap: 10px;
+}
+.qa-q::before { content: 'Q'; color: var(--purple); font-weight: 700; flex-shrink: 0; }
+.qa-a {
+  padding: 14px 18px; font-size: 13.5px; color: var(--text-secondary);
+  display: flex; align-items: flex-start; gap: 10px;
+}
+.qa-a::before { content: 'A'; color: var(--green); font-weight: 700; flex-shrink: 0; }
+
+/* ─── LAB STEPS ───────────────────────────────────────────────── */
+.lab-steps { counter-reset: step; }
+.lab-step {
+  display: flex; gap: 16px; margin-bottom: 24px;
+}
+.step-num {
+  counter-increment: step;
+  width: 32px; height: 32px; min-width: 32px;
+  background: var(--accent-glow); border: 1px solid var(--border-bright);
+  border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-family: 'Syne', sans-serif; font-weight: 700; font-size: 13px; color: var(--accent-bright);
+}
+.step-num::after { content: counter(step); }
+.step-content { flex: 1; }
+.step-content h4 {
+  color: var(--text-primary); font-weight: 600; font-size: 14px;
+  margin-bottom: 8px; border: none; padding: 0;
+}
+
+/* ─── TROUBLESHOOT ────────────────────────────────────────────── */
+.trouble-item {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 10px; padding: 20px; margin-bottom: 16px;
+}
+.trouble-title {
+  font-family: 'Syne', sans-serif; font-weight: 600; font-size: 16px;
+  color: var(--red); margin-bottom: 12px;
+  display: flex; align-items: center; gap: 8px;
+}
+.trouble-title::before { content: '⚠'; }
+
+/* ─── DIVIDERS ────────────────────────────────────────────────── */
+.section-divider {
+  border: none; border-top: 1px solid var(--border);
+  margin: 48px 0;
+}
+
+/* ─── FLOW STEP ───────────────────────────────────────────────── */
+.flow-steps {
+  display: flex; flex-direction: column; gap: 0;
+  margin: 20px 0;
+}
+.flow-step {
+  display: flex; gap: 16px; align-items: flex-start;
+  position: relative; padding-bottom: 20px;
+}
+.flow-step:last-child { padding-bottom: 0; }
+.flow-step::before {
+  content: '';
+  position: absolute; left: 14px; top: 28px;
+  width: 2px; height: calc(100% - 8px);
+  background: linear-gradient(to bottom, var(--accent-bright), transparent);
+}
+.flow-step:last-child::before { display: none; }
+.flow-circle {
+  width: 28px; height: 28px; min-width: 28px;
+  background: var(--accent-glow); border: 2px solid var(--accent-bright);
+  border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; color: var(--accent-bright);
+  font-family: 'JetBrains Mono', monospace; z-index: 1;
+}
+.flow-content { flex: 1; }
+.flow-content h4 {
+  font-weight: 600; font-size: 14px; color: var(--text-primary);
+  margin-bottom: 4px; border: none; padding: 0;
+}
+.flow-content p { font-size: 13.5px; margin-bottom: 0; }
+
+/* ─── BACK TO TOP ─────────────────────────────────────────────── */
+.back-top {
+  position: fixed; bottom: 32px; right: 32px;
+  background: var(--accent); color: white;
+  width: 42px; height: 42px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  text-decoration: none; font-size: 18px;
+  box-shadow: 0 4px 16px rgba(59,130,246,0.4);
+  transition: all 0.2s; z-index: 50;
+}
+.back-top:hover { transform: translateY(-3px); background: var(--accent-bright); }
+
+/* ─── RESPONSIVE ──────────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .sidebar { display: none; }
+  .main { max-width: 100%; padding: 32px 20px; }
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="site-header">
+  <div class="logo">
+    <div class="logo-k8s">K8s</div>
+    Kubernetes Services
+  </div>
+  <span class="header-badge">Senior Instructor Masterclass</span>
+</header>
+
+<!-- LAYOUT -->
+<div class="layout">
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="sidebar-section">
+    <div class="sidebar-label">Foundations</div>
+    <a class="sidebar-link" href="#s1"><span class="num">01</span> Why Services Are Needed</a>
+    <a class="sidebar-link" href="#s2"><span class="num">02</span> Networking Fundamentals</a>
+    <a class="sidebar-link" href="#s3"><span class="num">03</span> Service Architecture</a>
+    <a class="sidebar-link" href="#s4"><span class="num">04</span> Types Overview</a>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">Service Types Deep Dive</div>
+    <a class="sidebar-link" href="#s5"><span class="num">05</span> ClusterIP Deep Dive</a>
+    <a class="sidebar-link" href="#s6"><span class="num">06</span> NodePort Deep Dive</a>
+    <a class="sidebar-link" href="#s7"><span class="num">07</span> LoadBalancer Deep Dive</a>
+    <a class="sidebar-link" href="#s8"><span class="num">08</span> ExternalName Service</a>
+    <a class="sidebar-link" href="#s9"><span class="num">09</span> Headless Services</a>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">Internals</div>
+    <a class="sidebar-link" href="#s10"><span class="num">10</span> Service Discovery</a>
+    <a class="sidebar-link" href="#s11"><span class="num">11</span> Endpoints & EndpointSlices</a>
+    <a class="sidebar-link" href="#s12"><span class="num">12</span> kube-proxy Deep Dive</a>
+    <a class="sidebar-link" href="#s13"><span class="num">13</span> Traffic Flow Analysis</a>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">Advanced Topics</div>
+    <a class="sidebar-link" href="#s14"><span class="num">14</span> Session Affinity</a>
+    <a class="sidebar-link" href="#s15"><span class="num">15</span> Multi-Port Services</a>
+    <a class="sidebar-link" href="#s16"><span class="num">16</span> Best Practices</a>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">Reference</div>
+    <a class="sidebar-link" href="#s17"><span class="num">17</span> Interview Questions</a>
+    <a class="sidebar-link" href="#s18"><span class="num">18</span> Troubleshooting</a>
+    <a class="sidebar-link" href="#s19"><span class="num">19</span> Hands-On Labs</a>
+    <a class="sidebar-link" href="#s20"><span class="num">20</span> End-to-End Summary</a>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<main class="main">
+
+<!-- HERO -->
+<div class="hero">
+  <span class="hero-tag">// kubernetes masterclass</span>
+  <h1>Kubernetes Services<br>Complete Guide</h1>
+  <p>From zero to expert — every concept explained with depth, diagrams, production YAML, and internal mechanics. Master Services the way senior engineers do.</p>
+  <div class="hero-meta">
+    <div class="hero-stat"><span class="val">20</span><span class="lbl">Topics</span></div>
+    <div class="hero-stat"><span class="val">5</span><span class="lbl">Service Types</span></div>
+    <div class="hero-stat"><span class="val">60+</span><span class="lbl">kubectl Commands</span></div>
+    <div class="hero-stat"><span class="val">Expert</span><span class="lbl">Level</span></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- SECTION 1: WHY SERVICES -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<section class="section" id="s1">
+  <div class="section-header">
+    <span class="section-num">01</span>
+    <h2>Why Kubernetes Services Are Needed</h2>
+  </div>
+
+  <div class="subsection">
+    <h3>The Problem with Direct Pod Communication</h3>
+    <p>You already know Pods — the smallest deployable units in Kubernetes. Now imagine you deploy a frontend application that needs to talk to a backend API. Your first instinct might be: "I'll just use the backend Pod's IP address." This seems reasonable, until you realize the fundamental problem.</p>
+
+    <div class="callout analogy">
+      <div class="callout-icon">🏙️</div>
+      <div class="callout-body">
+        <div class="callout-title">Real-World Analogy: Food Delivery</div>
+        <p>Imagine ordering food not from a restaurant's permanent address, but from the home address of whatever chef happens to be cooking today. Every morning, the chef moves to a different house. By noon, another chef takes over. The restaurant building itself has no fixed address — just the chefs, who are always moving around. You'd never be able to reliably order food. Kubernetes Services are the permanent restaurant address — a stable front door that always routes you to whoever is cooking behind the scenes.</p>
+      </div>
+    </div>
+
+    <p>Here's the core problems in technical terms:</p>
+    <ul>
+      <li><strong>Dynamic Pod IPs:</strong> Every time a Pod is created (or re-created after a crash), it gets a brand-new, randomly assigned IP address. There is no guarantee the IP will be the same as before.</li>
+      <li><strong>Ephemeral nature:</strong> Kubernetes can kill and reschedule Pods at any time — for node failures, rolling deployments, scaling events, or maintenance. The IP you hardcoded is already dead.</li>
+      <li><strong>Multiple replicas:</strong> If you run 5 replicas of your backend Pod for high availability, which IP do you call? How do you distribute traffic across them?</li>
+      <li><strong>No built-in discovery:</strong> Without Services, you'd have to build your own service registry (like Consul or Zookeeper) just to track Pod IPs — defeating the purpose of Kubernetes.</li>
+    </ul>
+  </div>
+
+  <div class="subsection">
+    <h3>Dynamic Pod IPs — The Root Problem</h3>
+    <p>Let's see this problem in action. Watch what happens when Pods restart:</p>
+
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">bash — Pod IP changes on restart</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="cmd-prompt">$</span> kubectl get pods -o wide
+<span class="cmd-output">NAME                      READY   STATUS    IP           NODE
+backend-7d4b9c8f5-xk2p9   1/1     Running   10.244.1.15  node-1
+backend-7d4b9c8f5-mn8qr   1/1     Running   10.244.2.7   node-2
+
+</span><span class="cmd-prompt">$</span> kubectl delete pod backend-7d4b9c8f5-xk2p9
+<span class="cmd-output">pod "backend-7d4b9c8f5-xk2p9" deleted
+
+</span><span class="cmd-prompt">$</span> kubectl get pods -o wide
+<span class="cmd-output">NAME                      READY   STATUS    IP           NODE
+backend-7d4b9c8f5-zt9w1   1/1     Running   10.244.1.23  node-1  ← NEW IP!
+backend-7d4b9c8f5-mn8qr   1/1     Running   10.244.2.7   node-2</span></pre>
+    </div>
+
+    <p>See it? The Pod that was at <span class="inline-code">10.244.1.15</span> is now at <span class="inline-code">10.244.1.23</span>. Any client that hardcoded the old IP is now broken. This is why hardcoding Pod IPs is a cardinal sin in Kubernetes.</p>
+  </div>
+
+  <div class="subsection">
+    <h3>Service Discovery Challenges</h3>
+    <p>Even if Pod IPs were static, you'd face a bigger challenge: <strong>how does your frontend know which Pods are healthy?</strong> A Pod might be:</p>
+    <ul>
+      <li>Starting up (not yet ready to serve traffic)</li>
+      <li>Failing health checks (alive but broken)</li>
+      <li>Being drained before deletion</li>
+      <li>Overloaded (should receive less traffic)</li>
+    </ul>
+    <p>Without a controller that tracks all of this automatically, you'd need to build complex health-checking and routing logic yourself. Services solve all of this out of the box — they maintain a live list of healthy Pod endpoints and automatically route traffic only to Pods that pass their <strong>readiness probes</strong>.</p>
+  </div>
+
+  <div class="subsection">
+    <h3>What a Service Actually Solves</h3>
+    <div class="diagram">
+      <div class="diagram-title">// Problem vs. Solution</div>
+      <pre>
+  WITHOUT SERVICES (Chaos)              WITH SERVICES (Order)
+  ═══════════════════════               ══════════════════════
+
+  Frontend                              Frontend
+     │                                     │
+     ├──► 10.244.1.15  ✗ (Pod died)        │
+     ├──► 10.244.2.7   ✓                   ▼
+     └──► 10.244.1.23  ? (new pod)      Service: my-backend
+                                        ClusterIP: 10.96.45.100
+  Problems:                             ┌──────────────────────┐
+  ✗ IPs keep changing                   │   Healthy Pods Only  │
+  ✗ No load balancing                   │  Pod-A: 10.244.1.23  │
+  ✗ Dead pods get traffic               │  Pod-B: 10.244.2.7   │
+  ✗ New pods unknown                    └──────────────────────┘
+  ✗ Manual health tracking              
+                                        Benefits:
+                                        ✓ Stable virtual IP
+                                        ✓ Automatic load balancing
+                                        ✓ Health-aware routing
+                                        ✓ DNS name resolution
+                                        ✓ New pods auto-registered
+      </pre>
+    </div>
+  </div>
+
+  <div class="callout interview">
+    <div class="callout-icon">🎯</div>
+    <div class="callout-body">
+      <div class="callout-title">Interview Question: Why can't you use Pod IPs directly?</div>
+      <p>Answer: Pod IPs are ephemeral — they change every time a Pod is rescheduled, restarted, or replaced. Additionally, with multiple replicas, you need load balancing. Services provide a stable virtual IP (ClusterIP), a DNS name, and automatic load balancing across healthy endpoints. They abstract the dynamic Pod lifecycle from the client.</p>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- SECTION 2: NETWORKING FUNDAMENTALS -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<section class="section" id="s2">
+  <div class="section-header">
+    <span class="section-num">02</span>
+    <h2>Kubernetes Networking Fundamentals</h2>
+  </div>
+
+  <div class="subsection">
+    <h3>Kubernetes Networking Model — The Three Rules</h3>
+    <p>Kubernetes mandates a flat networking model governed by three non-negotiable rules:</p>
+    <ol>
+      <li><strong>Every Pod gets its own unique IP address</strong> — Pods never share IPs with other Pods.</li>
+      <li><strong>Any Pod can communicate with any other Pod without NAT</strong> — direct pod-to-pod communication across nodes, no address translation needed.</li>
+      <li><strong>Agents on a Node (kubelet, kube-proxy) can communicate with all Pods on that Node</strong> — including Pods on other Nodes.</li>
+    </ol>
+    <p>This flat model is implemented by <strong>CNI plugins</strong> (Container Network Interface) such as Calico, Flannel, Weave, or Cilium. Kubernetes itself doesn't implement the network — it defines the contract and lets CNI plugins fulfill it.</p>
+  </div>
+
+  <div class="subsection">
+    <h3>Pod-to-Pod Communication</h3>
+    <div class="diagram">
+      <div class="diagram-title">// Cluster Networking Architecture</div>
+      <pre>
+  KUBERNETES CLUSTER
+  ════════════════════════════════════════════════════════════
+
+  ┌─────────────────────────────┐  ┌─────────────────────────────┐
+  │           Node-1            │  │           Node-2            │
+  │  ┌───────────────────────┐  │  │  ┌───────────────────────┐  │
+  │  │   Pod A               │  │  │  │   Pod C               │  │
+  │  │   IP: 10.244.1.2      │  │  │  │   IP: 10.244.2.3      │  │
+  │  └─────────┬─────────────┘  │  │  └─────────┬─────────────┘  │
+  │            │                │  │            │                │
+  │  ┌─────────┴─────────────┐  │  │  ┌─────────┴─────────────┐  │
+  │  │   Pod B               │  │  │  │   Pod D               │  │
+  │  │   IP: 10.244.1.3      │  │  │  │   IP: 10.244.2.4      │  │
+  │  └─────────┬─────────────┘  │  │  └─────────┬─────────────┘  │
+  │            │                │  │            │                │
+  │  ┌─────────▼─────────────┐  │  │  ┌─────────▼─────────────┐  │
+  │  │   cbr0 / veth bridge  │  │  │  │   cbr0 / veth bridge  │  │
+  │  │   10.244.1.0/24       │  │  │  │   10.244.2.0/24       │  │
+  │  └─────────┬─────────────┘  │  │  └─────────┬─────────────┘  │
+  │            │  eth0          │  │            │  eth0          │
+  └────────────┼────────────────┘  └────────────┼────────────────┘
+               │                                │
+               └──────────── Overlay/Underlay ──┘
+                         Network (CNI Plugin)
+
+  Pod A → Pod D (cross-node):
+  10.244.1.2 ──► cbr0 ──► Node-1 eth0 ──► CNI tunnel ──► Node-2 eth0 ──► cbr0 ──► 10.244.2.4
+      </pre>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>Virtual IPs — The Service IP Magic</h3>
+    <p>When you create a Service, Kubernetes allocates a <strong>Virtual IP (VIP)</strong> from the service CIDR range (e.g., <span class="inline-code">10.96.0.0/12</span>). This IP is called the <strong>ClusterIP</strong>. Here's the key insight:</p>
+
+    <div class="callout warning">
+      <div class="callout-icon">⚡</div>
+      <div class="callout-body">
+        <div class="callout-title">Critical Concept: ClusterIP is NOT a real IP</div>
+        <p>The ClusterIP doesn't belong to any network interface on any machine. No process listens on it. It exists only in <strong>iptables rules</strong> (or IPVS rules) on every node. When traffic destined for the ClusterIP arrives at a node, the Linux kernel intercepts it and <strong>redirects (DNATs)</strong> it to an actual Pod IP. This is the fundamental mechanism behind how Services work.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>kube-proxy — The Traffic Director</h3>
+    <p>Every node in a Kubernetes cluster runs a <strong>kube-proxy</strong> pod. Its job is to watch the Kubernetes API server for Service and Endpoint changes, then program the node's networking rules accordingly. kube-proxy has three operating modes:</p>
+
+    <table>
+      <tr><th>Mode</th><th>Mechanism</th><th>Performance</th><th>Default</th></tr>
+      <tr><td><strong>iptables</strong></td><td>Linux netfilter/iptables rules for packet interception and DNAT</td><td>Good up to ~10k services</td><td>✓ Most common</td></tr>
+      <tr><td><strong>IPVS</strong></td><td>Linux kernel-level virtual server with hash tables</td><td>Excellent at scale (100k+ services)</td><td>Optional</td></tr>
+      <tr><td><strong>userspace</strong></td><td>Proxy process in userspace (deprecated)</td><td>Poor (extra hop)</td><td>Legacy only</td></tr>
+    </table>
+
+    <p>In iptables mode, when you create a Service, kube-proxy adds iptables rules on <em>every node</em> that say: "If you see traffic for <span class="inline-code">10.96.45.100:80</span>, randomly forward it to one of these Pod IPs." This is why Service discovery works from any Pod on any node — the rules are universally applied.</p>
+  </div>
+
+  <div class="subsection">
+    <h3>DNS in Kubernetes — CoreDNS</h3>
+    <p>Rather than remembering IP addresses, Kubernetes gives every Service a <strong>DNS name</strong>. The cluster runs a DNS server (CoreDNS) as a set of Pods in the <span class="inline-code">kube-system</span> namespace. The kubelet configures every Pod's <span class="inline-code">/etc/resolv.conf</span> to point to CoreDNS.</p>
+
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">DNS resolution inside a Pod</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="cmd-prompt">$</span> kubectl exec -it my-pod -- cat /etc/resolv.conf
+<span class="cmd-output">nameserver 10.96.0.10        ← CoreDNS ClusterIP
+search default.svc.cluster.local svc.cluster.local cluster.local
+options ndots:5</span>
+
+<span class="cmd-prompt">$</span> kubectl exec -it my-pod -- nslookup my-service
+<span class="cmd-output">Server:    10.96.0.10
+Address 1: 10.96.0.10 kube-dns.kube-system.svc.cluster.local
+
+Name:      my-service
+Address 1: 10.96.45.100 my-service.default.svc.cluster.local</span></pre>
+    </div>
+
+    <p>The DNS naming convention in Kubernetes follows this pattern:</p>
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">DNS naming pattern</span></div>
+      <pre><span class="cmd-highlight">&lt;service-name&gt;.&lt;namespace&gt;.svc.&lt;cluster-domain&gt;</span>
+
+Examples:
+  my-service.default.svc.cluster.local       ← full FQDN
+  my-service.default.svc                     ← shorter
+  my-service.default                         ← from another namespace
+  my-service                                 ← within same namespace (via search domain)</pre>
+    </div>
+  </div>
+
+  <div class="callout interview">
+    <div class="callout-icon">🎯</div>
+    <div class="callout-body">
+      <div class="callout-title">Interview: What is kube-proxy and what does it do?</div>
+      <p>kube-proxy is a DaemonSet running on every node. It watches the API server for Service/Endpoint changes and programs iptables/IPVS rules on its node to intercept traffic destined for Service ClusterIPs and redirect (DNAT) it to actual backend Pod IPs. It's responsible for in-cluster load balancing at the network layer.</p>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- SECTION 3: SERVICE ARCHITECTURE -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<section class="section" id="s3">
+  <div class="section-header">
+    <span class="section-num">03</span>
+    <h2>Service Architecture — How It All Fits Together</h2>
+  </div>
+
+  <div class="subsection">
+    <h3>The Core Components</h3>
+    <p>A Kubernetes Service is not a single thing — it's a system of cooperating components:</p>
+    <ul>
+      <li><strong>Service object</strong> — The API object you create with YAML. Defines the selector, ports, and type.</li>
+      <li><strong>ClusterIP</strong> — A virtual IP allocated to the Service. Stable for the Service's lifetime.</li>
+      <li><strong>Endpoints / EndpointSlices</strong> — API objects that track the actual Pod IPs backing the Service.</li>
+      <li><strong>kube-proxy rules</strong> — iptables/IPVS rules on each node that implement the Service routing.</li>
+      <li><strong>CoreDNS records</strong> — DNS A records mapping the Service name to its ClusterIP.</li>
+    </ul>
+  </div>
+
+  <div class="subsection">
+    <h3>Label Selectors — How Services Find Pods</h3>
+    <p>A Service uses a <strong>label selector</strong> to identify which Pods it should route traffic to. Every Pod with matching labels becomes a backend endpoint. This is pure set-based logic — add a label to a Pod, and it joins the Service's backend pool instantly.</p>
+
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">yaml — Service with label selector</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="y-comment"># Service definition</span>
+<span class="y-key">apiVersion</span>: <span class="y-val">v1</span>
+<span class="y-key">kind</span>: <span class="y-val">Service</span>
+<span class="y-key">metadata</span>:
+  <span class="y-key">name</span>: <span class="y-val">backend-svc</span>
+<span class="y-key">spec</span>:
+  <span class="y-key">selector</span>:            <span class="y-comment"># Match Pods with ALL these labels</span>
+    <span class="y-key">app</span>: <span class="y-val">backend</span>
+    <span class="y-key">tier</span>: <span class="y-val">api</span>
+  <span class="y-key">ports</span>:
+    - <span class="y-key">port</span>: <span class="y-num">80</span>          <span class="y-comment"># Port the Service listens on</span>
+      <span class="y-key">targetPort</span>: <span class="y-num">8080</span>  <span class="y-comment"># Port on the Pod containers</span>
+---
+<span class="y-comment"># These Pods MATCH the selector (both labels present)</span>
+<span class="y-key">apiVersion</span>: <span class="y-val">v1</span>
+<span class="y-key">kind</span>: <span class="y-val">Pod</span>
+<span class="y-key">metadata</span>:
+  <span class="y-key">labels</span>:
+    <span class="y-key">app</span>: <span class="y-val">backend</span>     <span class="y-comment"># ✓ matches</span>
+    <span class="y-key">tier</span>: <span class="y-val">api</span>        <span class="y-comment"># ✓ matches</span>
+    <span class="y-key">version</span>: <span class="y-val">v2</span>     <span class="y-comment"># extra labels are OK</span></pre>
+    </div>
+
+    <div class="callout note">
+      <div class="callout-icon">💡</div>
+      <div class="callout-body">
+        <div class="callout-title">Label Matching is AND Logic</div>
+        <p>If your selector specifies <span class="inline-code">app: backend</span> AND <span class="inline-code">tier: api</span>, a Pod must have BOTH labels to be selected. A Pod with only <span class="inline-code">app: backend</span> is excluded. Extra labels on the Pod don't matter — only the selector labels must match.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>Endpoints and EndpointSlices</h3>
+    <p>The <strong>endpoints controller</strong> (part of kube-controller-manager) watches Pods and Services continuously. Whenever a Pod is created or destroyed with matching labels, it updates the <strong>EndpointSlice</strong> object associated with the Service. This is the live list of IPs that kube-proxy uses to build routing rules.</p>
+
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">bash — inspect service endpoints</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="cmd-prompt">$</span> kubectl get endpoints backend-svc
+<span class="cmd-output">NAME          ENDPOINTS                         AGE
+backend-svc   10.244.1.5:8080,10.244.2.3:8080   12m</span>
+
+<span class="cmd-prompt">$</span> kubectl get endpointslices -l kubernetes.io/service-name=backend-svc
+<span class="cmd-output">NAME                ADDRESSTYPE   PORTS   ENDPOINTS          AGE
+backend-svc-abc12   IPv4          8080    10.244.1.5,10.244.2.3   12m</span>
+
+<span class="cmd-prompt">$</span> kubectl describe endpoints backend-svc
+<span class="cmd-output">Name:         backend-svc
+Namespace:    default
+Subsets:
+  Addresses:          10.244.1.5,10.244.2.3   ← healthy pods
+  NotReadyAddresses:  10.244.3.7              ← pod failing readiness
+  Ports:
+    Name     Port  Protocol
+    ----     ----  --------
+    &lt;unset&gt;  8080  TCP</span></pre>
+    </div>
+
+    <p>Notice <strong>NotReadyAddresses</strong> — Pods failing readiness probes are tracked but NOT included in routing. Traffic never reaches an unready Pod.</p>
+  </div>
+
+  <div class="subsection">
+    <h3>Service Lifecycle — What Happens Internally</h3>
+    <div class="flow-steps">
+      <div class="flow-step">
+        <div class="flow-circle"></div>
+        <div class="flow-content">
+          <h4>1. You apply a Service YAML</h4>
+          <p>kubectl sends the Service object to the API server, which validates it and stores it in etcd.</p>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-circle"></div>
+        <div class="flow-content">
+          <h4>2. API server allocates ClusterIP</h4>
+          <p>From the service-cluster-ip-range (e.g., 10.96.0.0/12), an available IP is assigned and stored in the Service's <span class="inline-code">spec.clusterIP</span>.</p>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-circle"></div>
+        <div class="flow-content">
+          <h4>3. Endpoints controller creates EndpointSlice</h4>
+          <p>It watches for Pods matching the selector, checks their readiness, and populates the EndpointSlice with healthy Pod IPs.</p>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-circle"></div>
+        <div class="flow-content">
+          <h4>4. kube-proxy programs each node</h4>
+          <p>On every node in the cluster, kube-proxy detects the new Service and EndpointSlice, then adds iptables/IPVS rules to handle traffic routing.</p>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-circle"></div>
+        <div class="flow-content">
+          <h4>5. CoreDNS creates DNS records</h4>
+          <p>CoreDNS watches Services via the Kubernetes API and creates an A record: <span class="inline-code">my-service.default.svc.cluster.local → 10.96.45.100</span></p>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-circle"></div>
+        <div class="flow-content">
+          <h4>6. Service is live and routing traffic</h4>
+          <p>Any Pod can now reach <span class="inline-code">my-service</span> via DNS, and traffic is load-balanced across all healthy backend Pods by iptables rules on the node.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>Complete Request Flow: Client Pod → Service → Backend Pod</h3>
+    <div class="diagram">
+      <div class="diagram-title">// Service Request Flow (iptables mode)</div>
+      <pre>
+  Client Pod (Node-1)                       Backend Pod (Node-2)
+  ──────────────────                        ──────────────────
+  App code calls:
+  http://my-service:80
+         │
+         ▼
+  DNS Lookup:
+  my-service → 10.96.45.100 (ClusterIP)
+         │
+         ▼
+  Packet created:
+  SRC: 10.244.1.5:54321
+  DST: 10.96.45.100:80
+         │
+         ▼
+  Linux Kernel (netfilter)
+  iptables PREROUTING chain:
+  "10.96.45.100:80? → DNAT to one of:
+    10.244.1.7:8080  (30% chance)
+    10.244.2.3:8080  (30% chance)
+    10.244.3.2:8080  (40% chance)"
+  → Selects 10.244.2.3:8080 (random)
+         │
+         ▼
+  Packet rewritten:
+  SRC: 10.244.1.5:54321
+  DST: 10.244.2.3:8080     ← DNAT applied
+         │
+         ▼
+  Routing table: route to Node-2
+  via overlay network (CNI)
+         │                              │
+         └─────────────────────────────►│
+                                        ▼
+                              Backend Pod receives:
+                              SRC: 10.244.1.5:54321
+                              DST: 10.244.2.3:8080
+                              (as if direct connection!)
+      </pre>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- SECTION 4: SERVICE TYPES OVERVIEW -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<section class="section" id="s4">
+  <div class="section-header">
+    <span class="section-num">04</span>
+    <h2>Types of Kubernetes Services — Overview</h2>
+  </div>
+
+  <p>Kubernetes provides five distinct Service types, each designed for a specific access pattern. Think of them as increasing levels of exposure — from internal-only to fully external.</p>
+
+  <div class="service-cards">
+    <div class="service-card">
+      <div class="sc-icon">🔒</div>
+      <div class="sc-name">ClusterIP</div>
+      <span class="sc-badge" style="background:rgba(59,130,246,0.1);color:#60a5fa;border:1px solid rgba(59,130,246,0.3)">DEFAULT</span>
+      <div class="sc-desc">Internal-only. Accessible only within the cluster via a virtual IP. Perfect for microservice-to-microservice communication.</div>
+    </div>
+    <div class="service-card">
+      <div class="sc-icon">🚪</div>
+      <div class="sc-name">NodePort</div>
+      <span class="sc-badge" style="background:rgba(16,185,129,0.1);color:#34d399;border:1px solid rgba(16,185,129,0.3)">EXTERNAL</span>
+      <div class="sc-desc">Opens a static port (30000-32767) on every cluster node. External traffic reaches Pods via NodeIP:NodePort.</div>
+    </div>
+    <div class="service-card">
+      <div class="sc-icon">⚖️</div>
+      <div class="sc-name">LoadBalancer</div>
+      <span class="sc-badge" style="background:rgba(245,158,11,0.1);color:#fbbf24;border:1px solid rgba(245,158,11,0.3)">CLOUD</span>
+      <div class="sc-desc">Provisions an external cloud load balancer (AWS ALB, GCP LB, Azure LB). The most common way to expose production services.</div>
+    </div>
+    <div class="service-card">
+      <div class="sc-icon">🔗</div>
+      <div class="sc-name">ExternalName</div>
+      <span class="sc-badge" style="background:rgba(139,92,246,0.1);color:#a78bfa;border:1px solid rgba(139,92,246,0.3)">DNS</span>
+      <div class="sc-desc">Maps the Service to an external DNS name. No proxying — just a CNAME record. Used for external database connections.</div>
+    </div>
+    <div class="service-card">
+      <div class="sc-icon">📡</div>
+      <div class="sc-name">Headless</div>
+      <span class="sc-badge" style="background:rgba(236,72,153,0.1);color:#f472b6;border:1px solid rgba(236,72,153,0.3)">SPECIAL</span>
+      <div class="sc-desc">ClusterIP set to None. No virtual IP — DNS returns individual Pod IPs. Essential for StatefulSets and databases.</div>
+    </div>
+  </div>
+
+  <div class="diagram">
+    <div class="diagram-title">// Service Types Hierarchy (each level builds on the previous)</div>
+    <pre>
+  INTERNET
+      │
+      ▼
+  ┌─────────────────────────────────────────────────────────────────┐
+  │  EXTERNAL LOAD BALANCER  (type: LoadBalancer)                   │
+  │  Cloud-provisioned: AWS ALB, GCP LB, Azure LB                  │
+  │  External IP: 52.45.123.200                                     │
+  └────────────────────────────┬────────────────────────────────────┘
+                               │ Forwards to NodePort
+                               ▼
+  ┌─────────────────────────────────────────────────────────────────┐
+  │  NODEPORT  (type: NodePort, port range: 30000-32767)            │
+  │  Node-1:30007, Node-2:30007, Node-3:30007                      │
+  └────────────────────────────┬────────────────────────────────────┘
+                               │ Forwards to ClusterIP
+                               ▼
+  ┌─────────────────────────────────────────────────────────────────┐
+  │  CLUSTERIP  (type: ClusterIP, internal virtual IP)              │
+  │  10.96.45.100:80                                                │
+  └────────────────────────────┬────────────────────────────────────┘
+                               │ Routes to healthy Pods via iptables
+                               ▼
+  ┌─────────────────────────────────────────────────────────────────┐
+  │  PODS (actual workloads)                                        │
+  │  Pod-A: 10.244.1.5:8080                                        │
+  │  Pod-B: 10.244.2.3:8080                                        │
+  │  Pod-C: 10.244.3.2:8080                                        │
+  └─────────────────────────────────────────────────────────────────┘
+    </pre>
+  </div>
+
+  <table>
+    <tr><th>Type</th><th>Scope</th><th>IP Type</th><th>DNS</th><th>Use Case</th></tr>
+    <tr><td><strong>ClusterIP</strong></td><td>Cluster-internal only</td><td>Virtual IP (iptables)</td><td>✓ A record</td><td>Microservice-to-microservice</td></tr>
+    <tr><td><strong>NodePort</strong></td><td>External via node IPs</td><td>Node IP + static port</td><td>✓ A record</td><td>Dev/testing, bare-metal</td></tr>
+    <tr><td><strong>LoadBalancer</strong></td><td>External via cloud LB</td><td>Ephemeral external IP</td><td>✓ A record</td><td>Production internet traffic</td></tr>
+    <tr><td><strong>ExternalName</strong></td><td>External DNS only</td><td>No IP — CNAME</td><td>✓ CNAME</td><td>External DB, 3rd party services</td></tr>
+    <tr><td><strong>Headless</strong></td><td>Cluster-internal</td><td>No VIP — Pod IPs</td><td>✓ Multiple A records</td><td>StatefulSets, databases</td></tr>
+  </table>
+</section>
+
+<hr class="section-divider">
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- SECTION 5: CLUSTERIP DEEP DIVE -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<section class="section" id="s5">
+  <div class="section-header">
+    <span class="section-num">05</span>
+    <h2>ClusterIP — Deep Dive</h2>
+  </div>
+
+  <div class="subsection">
+    <h3>What Is ClusterIP?</h3>
+    <p>ClusterIP is the <strong>default Service type</strong> in Kubernetes. When you create a Service without specifying a type, you get a ClusterIP. It assigns a virtual IP address that is only reachable from within the cluster — no external access whatsoever. This is intentional — it's your internal network backbone.</p>
+
+    <div class="callout analogy">
+      <div class="callout-icon">🏢</div>
+      <div class="callout-body">
+        <div class="callout-title">Analogy: Internal Company Extension</div>
+        <p>ClusterIP is like your company's internal phone extension system. Extension 4100 always reaches "HR Department" — regardless of which HR employee picks up, or whether that employee changed. From inside the building you dial 4100. From outside the building, you can't dial that extension at all — that's not its purpose.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>Complete YAML Example — Frontend + Backend</h3>
+
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">yaml — complete frontend-backend setup with ClusterIP</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="y-comment"># ── BACKEND DEPLOYMENT ──────────────────────────────────────</span>
+<span class="y-key">apiVersion</span>: <span class="y-val">apps/v1</span>
+<span class="y-key">kind</span>: <span class="y-val">Deployment</span>
+<span class="y-key">metadata</span>:
+  <span class="y-key">name</span>: <span class="y-val">backend</span>
+<span class="y-key">spec</span>:
+  <span class="y-key">replicas</span>: <span class="y-num">3</span>
+  <span class="y-key">selector</span>:
+    <span class="y-key">matchLabels</span>:
+      <span class="y-key">app</span>: <span class="y-val">backend</span>
+  <span class="y-key">template</span>:
+    <span class="y-key">metadata</span>:
+      <span class="y-key">labels</span>:
+        <span class="y-key">app</span>: <span class="y-val">backend</span>
+    <span class="y-key">spec</span>:
+      <span class="y-key">containers</span>:
+      - <span class="y-key">name</span>: <span class="y-val">api</span>
+        <span class="y-key">image</span>: <span class="y-val">myapp/backend:v1</span>
+        <span class="y-key">ports</span>:
+        - <span class="y-key">containerPort</span>: <span class="y-num">8080</span>
+        <span class="y-key">readinessProbe</span>:          <span class="y-comment"># IMPORTANT: only ready pods receive traffic</span>
+          <span class="y-key">httpGet</span>:
+            <span class="y-key">path</span>: <span class="y-val">/health</span>
+            <span class="y-key">port</span>: <span class="y-num">8080</span>
+          <span class="y-key">initialDelaySeconds</span>: <span class="y-num">5</span>
+          <span class="y-key">periodSeconds</span>: <span class="y-num">10</span>
+---
+<span class="y-comment"># ── BACKEND CLUSTERIP SERVICE ────────────────────────────────</span>
+<span class="y-key">apiVersion</span>: <span class="y-val">v1</span>
+<span class="y-key">kind</span>: <span class="y-val">Service</span>
+<span class="y-key">metadata</span>:
+  <span class="y-key">name</span>: <span class="y-val">backend-svc</span>
+  <span class="y-key">namespace</span>: <span class="y-val">default</span>
+<span class="y-key">spec</span>:
+  <span class="y-key">type</span>: <span class="y-val">ClusterIP</span>            <span class="y-comment"># default; can be omitted</span>
+  <span class="y-key">selector</span>:
+    <span class="y-key">app</span>: <span class="y-val">backend</span>
+  <span class="y-key">ports</span>:
+  - <span class="y-key">name</span>: <span class="y-val">http</span>
+    <span class="y-key">port</span>: <span class="y-num">80</span>                  <span class="y-comment"># Service port (what clients call)</span>
+    <span class="y-key">targetPort</span>: <span class="y-num">8080</span>          <span class="y-comment"># Container port (where app listens)</span>
+    <span class="y-key">protocol</span>: <span class="y-val">TCP</span>
+---
+<span class="y-comment"># ── FRONTEND (uses DNS to call backend) ──────────────────────</span>
+<span class="y-key">apiVersion</span>: <span class="y-val">apps/v1</span>
+<span class="y-key">kind</span>: <span class="y-val">Deployment</span>
+<span class="y-key">metadata</span>:
+  <span class="y-key">name</span>: <span class="y-val">frontend</span>
+<span class="y-key">spec</span>:
+  <span class="y-key">replicas</span>: <span class="y-num">2</span>
+  <span class="y-key">selector</span>:
+    <span class="y-key">matchLabels</span>:
+      <span class="y-key">app</span>: <span class="y-val">frontend</span>
+  <span class="y-key">template</span>:
+    <span class="y-key">metadata</span>:
+      <span class="y-key">labels</span>:
+        <span class="y-key">app</span>: <span class="y-val">frontend</span>
+    <span class="y-key">spec</span>:
+      <span class="y-key">containers</span>:
+      - <span class="y-key">name</span>: <span class="y-val">web</span>
+        <span class="y-key">image</span>: <span class="y-val">myapp/frontend:v1</span>
+        <span class="y-key">env</span>:
+        - <span class="y-key">name</span>: <span class="y-val">BACKEND_URL</span>
+          <span class="y-key">value</span>: <span class="y-str">"http://backend-svc:80"</span>  <span class="y-comment"># DNS name, NOT an IP!</span></pre>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>DNS Resolution for ClusterIP</h3>
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">bash — verify ClusterIP service</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="cmd-prompt">$</span> kubectl apply -f backend.yaml
+
+<span class="cmd-prompt">$</span> kubectl get svc backend-svc
+<span class="cmd-output">NAME          TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)   AGE
+backend-svc   ClusterIP   10.96.45.100    &lt;none&gt;        80/TCP    2m</span>
+
+<span class="cmd-prompt">$</span> kubectl get endpoints backend-svc
+<span class="cmd-output">NAME          ENDPOINTS                                         AGE
+backend-svc   10.244.1.5:8080,10.244.2.3:8080,10.244.3.2:8080   2m</span>
+
+<span class="cmd-highlight"># Test from inside the cluster (exec into any pod)</span>
+<span class="cmd-prompt">$</span> kubectl exec -it frontend-pod -- sh
+<span class="cmd-output">/ #</span> <span class="cmd-prompt">$</span> curl http://backend-svc/api/status
+<span class="cmd-output">{"status": "ok", "pod": "backend-7d4b9c8f5-xk2p9"}</span>
+
+<span class="cmd-output">/ #</span> <span class="cmd-prompt">$</span> curl http://backend-svc/api/status
+<span class="cmd-output">{"status": "ok", "pod": "backend-7d4b9c8f5-mn8qr"}</span>  <span class="cmd-highlight">← different pod!</span>
+
+<span class="cmd-prompt">$</span> kubectl describe svc backend-svc
+<span class="cmd-output">Name:              backend-svc
+Namespace:         default
+Selector:          app=backend
+Type:              ClusterIP
+IP Family Policy:  SingleStack
+IP Families:       IPv4
+IP:                10.96.45.100
+IPs:               10.96.45.100
+Port:              http  80/TCP
+TargetPort:        8080/TCP
+Endpoints:         10.244.1.5:8080,10.244.2.3:8080,10.244.3.2:8080
+Session Affinity:  None
+Events:            &lt;none&gt;</span></pre>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>How iptables Rules Implement ClusterIP</h3>
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">bash — inspect iptables rules (on any node)</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="cmd-prompt">$</span> iptables -t nat -L KUBE-SERVICES | grep backend-svc
+<span class="cmd-output">KUBE-SVC-ABCD1234  tcp  --  anywhere  10.96.45.100  tcp dpt:80
+/* default/backend-svc:http cluster IP */</span>
+
+<span class="cmd-prompt">$</span> iptables -t nat -L KUBE-SVC-ABCD1234
+<span class="cmd-output">Chain KUBE-SVC-ABCD1234 (1 references)
+target              prot  source    destination
+KUBE-SEP-POD1       all   --  anywhere  anywhere  /* 33% probability */ statistic mode random probability 0.333
+KUBE-SEP-POD2       all   --  anywhere  anywhere  /* 50% probability */ statistic mode random probability 0.500
+KUBE-SEP-POD3       all   --  anywhere  anywhere</span>
+
+<span class="cmd-prompt">$</span> iptables -t nat -L KUBE-SEP-POD1
+<span class="cmd-output">Chain KUBE-SEP-POD1 (1 references)
+target    prot  source    destination
+DNAT      tcp   --  anywhere  anywhere  tcp to:10.244.1.5:8080</span></pre>
+    </div>
+    <p>This shows exactly how kube-proxy implements random load balancing using iptables probability rules. First pod: 33.3% chance. If not selected, second pod has 50% of remaining = 33.3% overall. Third pod gets the rest = 33.3%. Equal distribution across 3 pods.</p>
+  </div>
+
+  <div class="subsection">
+    <h3>When to Use ClusterIP</h3>
+    <ul>
+      <li><strong>Microservice communication:</strong> Frontend calling backend API, auth service calling user DB, etc.</li>
+      <li><strong>Database services:</strong> MySQL, Redis, PostgreSQL accessible only within the cluster.</li>
+      <li><strong>Internal tools:</strong> Metrics scrapers, logging pipelines, config services.</li>
+      <li><strong>As a base for Ingress:</strong> Ingress controllers route external traffic to ClusterIP Services.</li>
+    </ul>
+  </div>
+
+  <div class="callout interview">
+    <div class="callout-icon">🎯</div>
+    <div class="callout-body">
+      <div class="callout-title">Interview: What is the default Service type and why?</div>
+      <p>ClusterIP is the default. It's the most secure — no external exposure by default. This follows the principle of least privilege. If you need external access, you explicitly opt in by specifying NodePort or LoadBalancer. The default is intentionally conservative.</p>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- SECTION 6: NODEPORT DEEP DIVE -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<section class="section" id="s6">
+  <div class="section-header">
+    <span class="section-num">06</span>
+    <h2>NodePort — Deep Dive</h2>
+  </div>
+
+  <div class="subsection">
+    <h3>What Is NodePort?</h3>
+    <p>A NodePort Service opens a specific port on <strong>every single node</strong> in your cluster simultaneously. External traffic can then reach your application by hitting any node's IP address on that port. Kubernetes will route it to the correct Pod automatically.</p>
+
+    <div class="callout analogy">
+      <div class="callout-icon">🏨</div>
+      <div class="callout-body">
+        <div class="callout-title">Analogy: Hotel Room Service</div>
+        <p>NodePort is like a hotel that has the same room service extension (say, 7777) in every single room across every floor. You call that same extension from Room 101, or from Room 405, or from the penthouse — and your order reaches the kitchen. Similarly, you can hit Node-1:30007, Node-2:30007, or Node-3:30007, and your request reaches the same set of backend Pods.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>The Three-Port Model</h3>
+    <p>NodePort Services involve three different port numbers — understanding them is crucial:</p>
+    <table>
+      <tr><th>Field</th><th>Who Listens</th><th>Range</th><th>Example</th></tr>
+      <tr><td><strong>port</strong></td><td>ClusterIP (internal)</td><td>1-65535</td><td>80</td></tr>
+      <tr><td><strong>targetPort</strong></td><td>Container inside Pod</td><td>1-65535</td><td>8080</td></tr>
+      <tr><td><strong>nodePort</strong></td><td>Every node's OS</td><td>30000-32767</td><td>30007</td></tr>
+    </table>
+
+    <div class="diagram">
+      <div class="diagram-title">// NodePort Three-Port Flow</div>
+      <pre>
+  External Client                 K8s Cluster
+  ──────────────                  ─────────────────────────────────────────
+  curl Node-1:30007
+         │
+         ▼                        Node-1 (eth0: 192.168.1.10)
+                                  ┌────────────────────────────────────┐
+                            ─────►│ nodePort: 30007  (OS listens)      │
+                                  │           │                         │
+                                  │           ▼                         │
+                                  │ kube-proxy iptables                 │
+                                  │ "Route to ClusterIP:80"             │
+                                  │           │                         │
+                                  │           ▼                         │
+                                  │ ClusterIP: 10.96.45.100:80          │
+                                  │           │                         │
+                                  │           ▼ (DNAT to pod)           │
+                                  └───────────┼─────────────────────────┘
+                                              │
+                              ┌───────────────┼──────────────────┐
+                              ▼               ▼                  ▼
+                         Pod-A:8080      Pod-B:8080         Pod-C:8080
+                        (targetPort)    (targetPort)       (targetPort)
+      </pre>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>NodePort YAML Configuration</h3>
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">yaml — NodePort service</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="y-key">apiVersion</span>: <span class="y-val">v1</span>
+<span class="y-key">kind</span>: <span class="y-val">Service</span>
+<span class="y-key">metadata</span>:
+  <span class="y-key">name</span>: <span class="y-val">webapp-nodeport</span>
+<span class="y-key">spec</span>:
+  <span class="y-key">type</span>: <span class="y-val">NodePort</span>
+  <span class="y-key">selector</span>:
+    <span class="y-key">app</span>: <span class="y-val">webapp</span>
+  <span class="y-key">ports</span>:
+  - <span class="y-key">name</span>: <span class="y-val">http</span>
+    <span class="y-key">protocol</span>: <span class="y-val">TCP</span>
+    <span class="y-key">port</span>: <span class="y-num">80</span>           <span class="y-comment"># Internal ClusterIP port</span>
+    <span class="y-key">targetPort</span>: <span class="y-num">8080</span>  <span class="y-comment"># Container port</span>
+    <span class="y-key">nodePort</span>: <span class="y-num">30080</span>   <span class="y-comment"># OPTIONAL: specify your own (30000-32767)</span>
+                       <span class="y-comment"># If omitted, Kubernetes auto-assigns one</span></pre>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">bash — NodePort commands</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="cmd-prompt">$</span> kubectl apply -f nodeport.yaml
+
+<span class="cmd-prompt">$</span> kubectl get svc webapp-nodeport
+<span class="cmd-output">NAME               TYPE       CLUSTER-IP     EXTERNAL-IP   PORT(S)        AGE
+webapp-nodeport    NodePort   10.96.78.200   &lt;none&gt;        80:30080/TCP   1m</span>
+<span class="cmd-highlight">#                                                           ^^    ^^^^^^
+#                                                       ClusterIP port  NodePort</span>
+
+<span class="cmd-highlight"># Get all node IPs</span>
+<span class="cmd-prompt">$</span> kubectl get nodes -o wide
+<span class="cmd-output">NAME     STATUS   ROLES    INTERNAL-IP    EXTERNAL-IP
+node-1   Ready    worker   10.0.0.10      54.23.45.67
+node-2   Ready    worker   10.0.0.11      54.23.45.68
+node-3   Ready    worker   10.0.0.12      54.23.45.69</span>
+
+<span class="cmd-highlight"># Test from OUTSIDE the cluster (any node works!)</span>
+<span class="cmd-prompt">$</span> curl http://54.23.45.67:30080
+<span class="cmd-output">Hello from Pod: webapp-7d4b9c8f5-xk2p9</span>
+
+<span class="cmd-prompt">$</span> curl http://54.23.45.68:30080
+<span class="cmd-output">Hello from Pod: webapp-7d4b9c8f5-mn8qr  ← load balanced!</span>
+
+<span class="cmd-highlight"># IMPORTANT: Also still accessible via ClusterIP from inside:</span>
+<span class="cmd-prompt">$</span> kubectl exec -it debug-pod -- curl http://webapp-nodeport:80
+<span class="cmd-output">Hello from Pod: webapp-7d4b9c8f5-zt9w1</span></pre>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>NodePort Range and Static vs Dynamic Allocation</h3>
+    <p>The default NodePort range is <span class="inline-code">30000–32767</span>. This range is split into two bands to minimize collision risk:</p>
+    <ul>
+      <li><strong>Static band (30000–30085):</strong> For manually-specified NodePorts. Lower chance of conflict since dynamic allocation avoids this range first.</li>
+      <li><strong>Dynamic band (30086–32767):</strong> For auto-assigned NodePorts. Used first by Kubernetes when you don't specify a nodePort.</li>
+    </ul>
+
+    <div class="callout warning">
+      <div class="callout-icon">⚠️</div>
+      <div class="callout-body">
+        <div class="callout-title">NodePort Disadvantages in Production</div>
+        <p>NodePort has significant drawbacks for production: (1) Exposes ports on every node — larger attack surface. (2) Non-standard ports (30000-32767) — users need to know the port number. (3) You're limited to 2,767 NodePort services per cluster. (4) Client must know a node's IP — if a node goes down, clients using that node's IP break. Use LoadBalancer for production external access.</p>
+      </div>
+    </div>
+
+    <div class="callout tip">
+      <div class="callout-icon">✅</div>
+      <div class="callout-body">
+        <div class="callout-title">Best Use Cases for NodePort</div>
+        <p>NodePort is great for: development and testing environments, on-premises clusters where you manage your own load balancers, or as the mechanism a LoadBalancer Service uses internally (LoadBalancer builds on top of NodePort).</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout interview">
+    <div class="callout-icon">🎯</div>
+    <div class="callout-body">
+      <div class="callout-title">Interview: What's the NodePort range and can you change it?</div>
+      <p>Default range is 30000-32767. Yes, you can change it by setting the <span class="inline-code">--service-node-port-range</span> flag on kube-apiserver. However, be careful: changing it after Services have been created doesn't affect existing NodePort allocations. Also, using ports below 1024 requires special Linux capabilities on nodes.</p>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- SECTION 7: LOADBALANCER DEEP DIVE -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<section class="section" id="s7">
+  <div class="section-header">
+    <span class="section-num">07</span>
+    <h2>LoadBalancer — Deep Dive</h2>
+  </div>
+
+  <div class="subsection">
+    <h3>What Is LoadBalancer?</h3>
+    <p>A LoadBalancer Service is the standard way to expose applications to the internet in cloud Kubernetes environments. When you create one, Kubernetes talks to the cloud provider's API (AWS, GCP, Azure) and provisions a real, external load balancer with a public IP address that routes traffic into your cluster.</p>
+
+    <div class="callout analogy">
+      <div class="callout-icon">🌐</div>
+      <div class="callout-body">
+        <div class="callout-title">Analogy: Airport Gate Agent</div>
+        <p>LoadBalancer is like an airline's booking system that assigns passengers (external traffic) to available gates (nodes), regardless of which terminal they arrive at. The booking system (cloud LB) has a permanent, well-known location (public IP), handles check-in (SSL termination sometimes), and directs passengers to the correct gate at the moment of travel — balancing load across all available gates automatically.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>Architecture and How It Works</h3>
+    <div class="diagram">
+      <div class="diagram-title">// LoadBalancer Full Architecture (AWS Example)</div>
+      <pre>
+  INTERNET
+      │
+      ▼  (DNS: api.myapp.com → 52.45.123.200)
+  ┌─────────────────────────────────────────────────────────┐
+  │         AWS Elastic Load Balancer                       │
+  │         External IP: 52.45.123.200                      │
+  │         Type: NLB / ALB (depends on annotations)        │
+  └────────────────────┬────────────────────────────────────┘
+                       │  Routes to healthy nodes
+         ┌─────────────┼─────────────┐
+         ▼             ▼             ▼
+  Node-1:30007   Node-2:30007   Node-3:30007
+  (NodePort)     (NodePort)     (NodePort)
+         │             │             │
+         └──────────┬──┘─────────────┘
+                    │ kube-proxy (iptables DNAT)
+                    ▼
+            ClusterIP: 10.96.45.100:80
+                    │
+         ┌──────────┼──────────┐
+         ▼          ▼          ▼
+      Pod-A:8080  Pod-B:8080  Pod-C:8080
+      </pre>
+    </div>
+
+    <p>Notice that LoadBalancer <strong>builds on top of NodePort, which builds on top of ClusterIP</strong>. It's a stack. Creating a LoadBalancer Service automatically creates both a NodePort and ClusterIP for the same Service.</p>
+  </div>
+
+  <div class="subsection">
+    <h3>YAML Configuration</h3>
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">yaml — LoadBalancer service</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="y-key">apiVersion</span>: <span class="y-val">v1</span>
+<span class="y-key">kind</span>: <span class="y-val">Service</span>
+<span class="y-key">metadata</span>:
+  <span class="y-key">name</span>: <span class="y-val">api-lb</span>
+  <span class="y-key">annotations</span>:
+    <span class="y-comment"># ── AWS Specific ────────────────────────────────────────────</span>
+    <span class="y-key">service.beta.kubernetes.io/aws-load-balancer-type</span>: <span class="y-str">"nlb"</span>
+    <span class="y-key">service.beta.kubernetes.io/aws-load-balancer-cross-zone-load-balancing-enabled</span>: <span class="y-str">"true"</span>
+    <span class="y-key">service.beta.kubernetes.io/aws-load-balancer-internal</span>: <span class="y-str">"false"</span>
+    
+    <span class="y-comment"># ── GCP Specific (alternative) ──────────────────────────────</span>
+    <span class="y-comment"># cloud.google.com/load-balancer-type: "External"</span>
+    
+    <span class="y-comment"># ── Azure Specific (alternative) ────────────────────────────</span>
+    <span class="y-comment"># service.beta.kubernetes.io/azure-load-balancer-internal: "false"</span>
+<span class="y-key">spec</span>:
+  <span class="y-key">type</span>: <span class="y-val">LoadBalancer</span>
+  <span class="y-key">selector</span>:
+    <span class="y-key">app</span>: <span class="y-val">api</span>
+  <span class="y-key">ports</span>:
+  - <span class="y-key">name</span>: <span class="y-val">http</span>
+    <span class="y-key">protocol</span>: <span class="y-val">TCP</span>
+    <span class="y-key">port</span>: <span class="y-num">80</span>
+    <span class="y-key">targetPort</span>: <span class="y-num">8080</span>
+  - <span class="y-key">name</span>: <span class="y-val">https</span>
+    <span class="y-key">protocol</span>: <span class="y-val">TCP</span>
+    <span class="y-key">port</span>: <span class="y-num">443</span>
+    <span class="y-key">targetPort</span>: <span class="y-num">8443</span>
+  <span class="y-key">externalTrafficPolicy</span>: <span class="y-val">Local</span>  <span class="y-comment"># preserve client IP; route only to local node pods</span>
+  <span class="y-key">loadBalancerSourceRanges</span>:    <span class="y-comment"># restrict access to specific IPs (firewall)</span>
+  - <span class="y-str">"10.0.0.0/8"</span>
+  - <span class="y-str">"203.0.113.0/24"</span></pre>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">bash — LoadBalancer commands</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="cmd-prompt">$</span> kubectl apply -f lb.yaml
+
+<span class="cmd-highlight"># PENDING means cloud is provisioning the LB (may take 30-120 seconds)</span>
+<span class="cmd-prompt">$</span> kubectl get svc api-lb
+<span class="cmd-output">NAME     TYPE           CLUSTER-IP     EXTERNAL-IP   PORT(S)          AGE
+api-lb   LoadBalancer   10.96.78.200   &lt;pending&gt;     80:31245/TCP     15s</span>
+
+<span class="cmd-highlight"># After provisioning completes:</span>
+<span class="cmd-prompt">$</span> kubectl get svc api-lb
+<span class="cmd-output">NAME     TYPE           CLUSTER-IP     EXTERNAL-IP     PORT(S)          AGE
+api-lb   LoadBalancer   10.96.78.200   52.45.123.200   80:31245/TCP     2m</span>
+<span class="cmd-highlight">#                                      ^^^^^^^^^^^^^^  ← external IP assigned!</span>
+
+<span class="cmd-prompt">$</span> curl http://52.45.123.200/api/health
+<span class="cmd-output">{"status": "healthy", "version": "1.0.0"}</span>
+
+<span class="cmd-highlight"># Watch the provisioning in real-time:</span>
+<span class="cmd-prompt">$</span> kubectl get svc api-lb -w
+<span class="cmd-output">NAME     TYPE           CLUSTER-IP     EXTERNAL-IP     PORT(S)    AGE
+api-lb   LoadBalancer   10.96.78.200   &lt;pending&gt;       80/TCP     0s
+api-lb   LoadBalancer   10.96.78.200   52.45.123.200   80/TCP     47s</span></pre>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>externalTrafficPolicy: Cluster vs Local</h3>
+    <p>This is an advanced but critical setting that affects both performance and client IP preservation:</p>
+
+    <table>
+      <tr><th>Policy</th><th>Behavior</th><th>Client IP Preserved?</th><th>Load Balance Quality</th></tr>
+      <tr><td><strong>Cluster</strong> (default)</td><td>Traffic can be routed to Pods on ANY node. May add an extra hop if the receiving node doesn't have the Pod.</td><td>❌ No (SNAT applied)</td><td>✓ Even across all Pods</td></tr>
+      <tr><td><strong>Local</strong></td><td>Traffic only routed to Pods on the RECEIVING node. No extra hop. Nodes without Pods return no traffic.</td><td>✓ Yes (no SNAT)</td><td>⚠️ Uneven (depends on pod distribution)</td></tr>
+    </table>
+  </div>
+
+  <div class="subsection">
+    <h3>Internal Load Balancer</h3>
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">yaml — internal load balancer (VPC-internal only)</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="y-key">apiVersion</span>: <span class="y-val">v1</span>
+<span class="y-key">kind</span>: <span class="y-val">Service</span>
+<span class="y-key">metadata</span>:
+  <span class="y-key">name</span>: <span class="y-val">internal-api</span>
+  <span class="y-key">annotations</span>:
+    <span class="y-comment"># AWS: internal NLB</span>
+    <span class="y-key">service.beta.kubernetes.io/aws-load-balancer-internal</span>: <span class="y-str">"true"</span>
+    <span class="y-comment"># GCP: internal LB</span>
+    <span class="y-comment"># cloud.google.com/load-balancer-type: "Internal"</span>
+    <span class="y-comment"># Azure: internal LB</span>
+    <span class="y-comment"># service.beta.kubernetes.io/azure-load-balancer-internal: "true"</span>
+<span class="y-key">spec</span>:
+  <span class="y-key">type</span>: <span class="y-val">LoadBalancer</span>
+  <span class="y-key">selector</span>:
+    <span class="y-key">app</span>: <span class="y-val">internal-api</span>
+  <span class="y-key">ports</span>:
+  - <span class="y-key">port</span>: <span class="y-num">80</span>
+    <span class="y-key">targetPort</span>: <span class="y-num">8080</span></pre>
+    </div>
+  </div>
+
+  <div class="callout interview">
+    <div class="callout-icon">🎯</div>
+    <div class="callout-body">
+      <div class="callout-title">Interview: Why does LoadBalancer show &lt;pending&gt; forever?</div>
+      <p>Common reasons: (1) Running on bare-metal/local cluster (minikube, kind) without a cloud controller manager — no cloud to provision from. Fix: use MetalLB for bare-metal, or <span class="inline-code">minikube tunnel</span>. (2) Missing cloud-controller-manager permissions (IAM/service account). (3) VPC/subnet misconfiguration — the cloud provider can't create the LB in the target subnet. (4) Resource quota exceeded in the cloud account.</p>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- SECTION 8: EXTERNALNAME -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<section class="section" id="s8">
+  <div class="section-header">
+    <span class="section-num">08</span>
+    <h2>ExternalName Service</h2>
+  </div>
+
+  <div class="subsection">
+    <h3>What Is ExternalName?</h3>
+    <p>An ExternalName Service is the oddest of the bunch — it has no ClusterIP, no Pods, no Endpoints, and no proxying. It's purely a DNS alias. When you create one, CoreDNS adds a <strong>CNAME record</strong> that maps the Service's name to an external DNS name of your choosing.</p>
+
+    <div class="callout analogy">
+      <div class="callout-icon">📮</div>
+      <div class="callout-body">
+        <div class="callout-title">Analogy: Mail Forwarding</div>
+        <p>ExternalName is like setting up mail forwarding at your old address. Anyone sending mail to "database.default.svc.cluster.local" gets it forwarded to "prod-db.us-east-1.rds.amazonaws.com" automatically — without the sender knowing the real address changed. When you eventually migrate the database into the cluster, you just update the forwarding rule.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>YAML and DNS Resolution</h3>
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">yaml — ExternalName service</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="y-key">apiVersion</span>: <span class="y-val">v1</span>
+<span class="y-key">kind</span>: <span class="y-val">Service</span>
+<span class="y-key">metadata</span>:
+  <span class="y-key">name</span>: <span class="y-val">database</span>
+  <span class="y-key">namespace</span>: <span class="y-val">prod</span>
+<span class="y-key">spec</span>:
+  <span class="y-key">type</span>: <span class="y-val">ExternalName</span>
+  <span class="y-key">externalName</span>: <span class="y-str">prod-db.us-east-1.rds.amazonaws.com</span>
+  <span class="y-comment"># No selector, no ports (DNS-level redirect only)</span>
+  <span class="y-comment"># No ClusterIP is assigned</span></pre>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">bash — ExternalName DNS resolution</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="cmd-highlight"># From inside a Pod in the 'prod' namespace:</span>
+<span class="cmd-prompt">$</span> kubectl exec -it app-pod -n prod -- nslookup database
+<span class="cmd-output">Server:    10.96.0.10
+Address 1: 10.96.0.10
+
+Name:   database
+Address 1: prod-db.us-east-1.rds.amazonaws.com  ← CNAME resolution
+           → 10.0.15.32 (actual AWS RDS IP)</span>
+
+<span class="cmd-prompt">$</span> kubectl get svc database -n prod
+<span class="cmd-output">NAME       TYPE           CLUSTER-IP   EXTERNAL-IP                                 PORT(S)   AGE
+database   ExternalName   &lt;none&gt;       prod-db.us-east-1.rds.amazonaws.com         &lt;none&gt;    5m</span></pre>
+    </div>
+
+    <p>The app code connects to <span class="inline-code">database:5432</span>, which resolves to the external RDS hostname via CNAME. This gives you the power to change the backing database without touching application code — just update the ExternalName Service.</p>
+  </div>
+
+  <div class="subsection">
+    <h3>Common Use Cases</h3>
+    <ul>
+      <li><strong>Database migration:</strong> Use ExternalName to point to an external DB. When you move it into the cluster, change it to a ClusterIP Service — no app changes needed.</li>
+      <li><strong>Cross-namespace access with external service:</strong> Give an external 3rd party API a friendly internal DNS name.</li>
+      <li><strong>Gradual migration:</strong> Point some traffic to external, some to in-cluster Pods during migration.</li>
+    </ul>
+
+    <div class="callout warning">
+      <div class="callout-icon">⚠️</div>
+      <div class="callout-body">
+        <div class="callout-title">ExternalName Limitations</div>
+        <p>ExternalName has issues with HTTP/HTTPS because the <span class="inline-code">Host:</span> header sent by the client will be the internal Service name (e.g., <span class="inline-code">database</span>), not the external hostname that the server expects. TLS certificate validation also fails for the same reason. ExternalName works best for TCP-level protocols like databases (MySQL, PostgreSQL, Redis) that don't use hostname-based routing.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout interview">
+    <div class="callout-icon">🎯</div>
+    <div class="callout-body">
+      <div class="callout-title">Interview: How does ExternalName differ from other Service types?</div>
+      <p>ExternalName is purely DNS-based — no proxy, no VIP, no load balancing. It creates a CNAME record, not an A record. No kube-proxy rules are created. Traffic goes directly from the Pod to the external endpoint after DNS resolution — Kubernetes isn't in the data path at all, only in the DNS path.</p>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- SECTION 9: HEADLESS SERVICES -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<section class="section" id="s9">
+  <div class="section-header">
+    <span class="section-num">09</span>
+    <h2>Headless Services</h2>
+  </div>
+
+  <div class="subsection">
+    <h3>What Is a Headless Service?</h3>
+    <p>A Headless Service is a ClusterIP Service with <span class="inline-code">clusterIP: None</span>. No virtual IP is assigned. No load balancing. Instead, DNS returns the actual Pod IPs directly. This allows clients to connect directly to individual Pods, bypassing any intermediary.</p>
+
+    <div class="callout analogy">
+      <div class="callout-icon">🎻</div>
+      <div class="callout-body">
+        <div class="callout-title">Analogy: Orchestra vs. Receptionist</div>
+        <p>A normal ClusterIP Service is like a receptionist — you call the office number, the receptionist picks up, and routes your call to any available team member. A Headless Service is like having the direct phone number of every musician in the orchestra. You can call the first violin directly, or the conductor specifically, rather than going through the switchboard. This matters when you need to reach a SPECIFIC Pod (like the primary replica in a database cluster), not just ANY Pod.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>YAML Configuration</h3>
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">yaml — Headless Service for StatefulSet</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="y-comment"># ── HEADLESS SERVICE ────────────────────────────────────────</span>
+<span class="y-key">apiVersion</span>: <span class="y-val">v1</span>
+<span class="y-key">kind</span>: <span class="y-val">Service</span>
+<span class="y-key">metadata</span>:
+  <span class="y-key">name</span>: <span class="y-val">mysql</span>
+<span class="y-key">spec</span>:
+  <span class="y-key">clusterIP</span>: <span class="y-val">None</span>           <span class="y-comment"># ← THIS makes it headless</span>
+  <span class="y-key">selector</span>:
+    <span class="y-key">app</span>: <span class="y-val">mysql</span>
+  <span class="y-key">ports</span>:
+  - <span class="y-key">name</span>: <span class="y-val">mysql</span>
+    <span class="y-key">port</span>: <span class="y-num">3306</span>
+    <span class="y-key">targetPort</span>: <span class="y-num">3306</span>
+---
+<span class="y-comment"># ── STATEFULSET using the Headless Service ───────────────────</span>
+<span class="y-key">apiVersion</span>: <span class="y-val">apps/v1</span>
+<span class="y-key">kind</span>: <span class="y-val">StatefulSet</span>
+<span class="y-key">metadata</span>:
+  <span class="y-key">name</span>: <span class="y-val">mysql</span>
+<span class="y-key">spec</span>:
+  <span class="y-key">serviceName</span>: <span class="y-str">"mysql"</span>       <span class="y-comment"># ← Reference to headless service</span>
+  <span class="y-key">replicas</span>: <span class="y-num">3</span>
+  <span class="y-key">selector</span>:
+    <span class="y-key">matchLabels</span>:
+      <span class="y-key">app</span>: <span class="y-val">mysql</span>
+  <span class="y-key">template</span>:
+    <span class="y-key">metadata</span>:
+      <span class="y-key">labels</span>:
+        <span class="y-key">app</span>: <span class="y-val">mysql</span>
+    <span class="y-key">spec</span>:
+      <span class="y-key">containers</span>:
+      - <span class="y-key">name</span>: <span class="y-val">mysql</span>
+        <span class="y-key">image</span>: <span class="y-val">mysql:8.0</span></pre>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>DNS Records for StatefulSets + Headless Services</h3>
+    <p>StatefulSets get predictable Pod names: <span class="inline-code">mysql-0</span>, <span class="inline-code">mysql-1</span>, <span class="inline-code">mysql-2</span>. Combined with a Headless Service, each Pod gets its own DNS A record:</p>
+
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">bash — Headless DNS records</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="cmd-prompt">$</span> kubectl get svc mysql
+<span class="cmd-output">NAME    TYPE        CLUSTER-IP   EXTERNAL-IP   PORT(S)    AGE
+mysql   ClusterIP   None         &lt;none&gt;        3306/TCP   5m</span>
+<span class="cmd-highlight">#                   ^^^^
+#                   No IP assigned!</span>
+
+<span class="cmd-highlight"># DNS for headless service returns ALL pod IPs (round-robin DNS)</span>
+<span class="cmd-prompt">$</span> kubectl exec -it debug -- nslookup mysql
+<span class="cmd-output">Name: mysql.default.svc.cluster.local
+Address: 10.244.1.5    ← mysql-0
+Address: 10.244.2.3    ← mysql-1
+Address: 10.244.3.2    ← mysql-2</span>
+
+<span class="cmd-highlight"># Individual pod DNS records (unique to StatefulSet + Headless)</span>
+<span class="cmd-prompt">$</span> kubectl exec -it debug -- nslookup mysql-0.mysql
+<span class="cmd-output">Name: mysql-0.mysql.default.svc.cluster.local
+Address: 10.244.1.5</span>
+
+<span class="cmd-prompt">$</span> kubectl exec -it debug -- nslookup mysql-1.mysql
+<span class="cmd-output">Name: mysql-1.mysql.default.svc.cluster.local
+Address: 10.244.2.3</span>
+
+<span class="cmd-highlight"># Your app can now connect to PRIMARY directly:</span>
+<span class="cmd-output">mysql -h mysql-0.mysql.default.svc.cluster.local -u root -p</span></pre>
+    </div>
+
+    <p>The DNS pattern for StatefulSet Pods with Headless Services is: <span class="inline-code">&lt;pod-name&gt;.&lt;service-name&gt;.&lt;namespace&gt;.svc.cluster.local</span></p>
+  </div>
+
+  <div class="subsection">
+    <h3>Why StatefulSets Need Headless Services</h3>
+    <div class="diagram">
+      <div class="diagram-title">// StatefulSet + Headless Service — Database Cluster</div>
+      <pre>
+  Headless Service: mysql (clusterIP: None)
+  ┌────────────────────────────────────────────────────────┐
+  │                                                        │
+  │  mysql-0.mysql             mysql-1.mysql               │
+  │  10.244.1.5 (PRIMARY)      10.244.2.3 (REPLICA)        │
+  │  ┌──────────────┐          ┌──────────────────┐        │
+  │  │  MySQL       │◄─ repl ──│  MySQL           │        │
+  │  │  Primary     │──► repl─►│  Replica 1       │        │
+  │  └──────────────┘          └──────────────────┘        │
+  │                                                        │
+  │  mysql-2.mysql (REPLICA)                               │
+  │  10.244.3.2                                            │
+  │  ┌──────────────────┐                                  │
+  │  │  MySQL           │                                  │
+  │  │  Replica 2       │                                  │
+  │  └──────────────────┘                                  │
+  └────────────────────────────────────────────────────────┘
+
+  App connects to mysql-0.mysql for writes (PRIMARY)
+  App connects to mysql.default.svc for reads (any replica)
+      </pre>
+    </div>
+
+    <p>Without headless services, all replicas would share a single virtual IP, making it impossible to target the primary node for writes. Headless services give each Pod its own stable DNS hostname, which survives Pod restarts (as long as the Pod name stays the same — which StatefulSets guarantee).</p>
+  </div>
+
+  <div class="callout interview">
+    <div class="callout-icon">🎯</div>
+    <div class="callout-body">
+      <div class="callout-title">Interview: When would you use a Headless Service?</div>
+      <p>Use Headless Services when: (1) Clients need to connect to SPECIFIC Pods, not any Pod (databases, leader election). (2) You want the client to do its own load balancing (Kafka consumer groups, Cassandra consistent hashing). (3) You need each pod to have a stable, predictable DNS hostname — essential for StatefulSet replication (MySQL, MongoDB, ZooKeeper). (4) Custom service discovery logic that reads all Pod IPs from DNS.</p>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- SECTION 10: SERVICE DISCOVERY -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<section class="section" id="s10">
+  <div class="section-header">
+    <span class="section-num">10</span>
+    <h2>Service Discovery</h2>
+  </div>
+
+  <div class="subsection">
+    <h3>Two Discovery Methods</h3>
+    <p>Kubernetes supports two ways for Pods to discover Services: environment variables and DNS. DNS is heavily preferred — use it for everything except legacy applications.</p>
+  </div>
+
+  <div class="subsection">
+    <h3>Method 1: Environment Variables</h3>
+    <p>When a Pod starts, kubelet injects environment variables for every active Service in the same namespace. The pattern is: <span class="inline-code">{SERVICE_NAME}_SERVICE_HOST</span> and <span class="inline-code">{SERVICE_NAME}_SERVICE_PORT</span>.</p>
+
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">bash — environment variable discovery</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="cmd-prompt">$</span> kubectl exec -it app-pod -- env | grep BACKEND
+<span class="cmd-output">BACKEND_SVC_SERVICE_HOST=10.96.45.100
+BACKEND_SVC_SERVICE_PORT=80
+BACKEND_SVC_PORT=tcp://10.96.45.100:80
+BACKEND_SVC_PORT_80_TCP=tcp://10.96.45.100:80
+BACKEND_SVC_PORT_80_TCP_PROTO=tcp
+BACKEND_SVC_PORT_80_TCP_PORT=80
+BACKEND_SVC_PORT_80_TCP_ADDR=10.96.45.100</span></pre>
+    </div>
+
+    <div class="callout warning">
+      <div class="callout-icon">⚠️</div>
+      <div class="callout-body">
+        <div class="callout-title">Environment Variable Ordering Problem</div>
+        <p>Environment variables are injected at Pod START time. If the Service doesn't exist yet when the Pod starts, the variables won't be there. Also, if you add a new Service, existing Pods need to be restarted to see it. This is why DNS is always preferred — DNS is dynamic and resolves at request time, not startup time.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>Method 2: DNS (Preferred)</h3>
+    <p>CoreDNS watches the Kubernetes API for Service events and automatically creates DNS records. Every Pod's <span class="inline-code">/etc/resolv.conf</span> points to CoreDNS, so DNS resolution is seamless.</p>
+
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">bash — CoreDNS inspection</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="cmd-highlight"># View CoreDNS pods</span>
+<span class="cmd-prompt">$</span> kubectl get pods -n kube-system -l k8s-app=kube-dns
+<span class="cmd-output">NAME                       READY   STATUS    RESTARTS   AGE
+coredns-5d78c9869d-6bkvw   1/1     Running   0          10d
+coredns-5d78c9869d-zh9fn   1/1     Running   0          10d</span>
+
+<span class="cmd-highlight"># View CoreDNS configuration</span>
+<span class="cmd-prompt">$</span> kubectl get configmap coredns -n kube-system -o yaml
+<span class="cmd-output">data:
+  Corefile: |
+    .:53 {
+        errors
+        health { lameduck 5s }
+        ready
+        kubernetes cluster.local in-addr.arpa ip6.arpa {
+           pods insecure
+           fallthrough in-addr.arpa ip6.arpa
+           ttl 30
+        }
+        prometheus :9153
+        forward . /etc/resolv.conf {
+           max_concurrent 1000
+        }
+        cache 30
+        loop
+        reload
+        loadbalance
+    }</span>
+
+<span class="cmd-highlight"># Test DNS resolution from a pod</span>
+<span class="cmd-prompt">$</span> kubectl run dnstest --image=busybox --rm -it --restart=Never -- nslookup kubernetes
+<span class="cmd-output">Server:    10.96.0.10
+Address 1: 10.96.0.10 kube-dns.kube-system.svc.cluster.local
+
+Name:      kubernetes
+Address 1: 10.96.0.1 kubernetes.default.svc.cluster.local</span></pre>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>DNS Record Types</h3>
+    <table>
+      <tr><th>Service Type</th><th>DNS Record Type</th><th>Returns</th></tr>
+      <tr><td>ClusterIP (normal)</td><td>A / AAAA</td><td>Single ClusterIP address</td></tr>
+      <tr><td>Headless with selector</td><td>A / AAAA</td><td>All matching Pod IPs</td></tr>
+      <tr><td>Headless StatefulSet Pod</td><td>A / AAAA</td><td>Specific Pod IP</td></tr>
+      <tr><td>ExternalName</td><td>CNAME</td><td>External DNS name</td></tr>
+      <tr><td>Named port (any type)</td><td>SRV</td><td>Port + target hostname</td></tr>
+    </table>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- SECTION 11: ENDPOINTS & ENDPOINTSLICES -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<section class="section" id="s11">
+  <div class="section-header">
+    <span class="section-num">11</span>
+    <h2>Endpoint and EndpointSlice Internals</h2>
+  </div>
+
+  <div class="subsection">
+    <h3>How Kubernetes Tracks Pods</h3>
+    <p>The <strong>EndpointSlice controller</strong> (part of kube-controller-manager) runs an infinite watch loop. It watches for:</p>
+    <ul>
+      <li>New Pods matching a Service's selector becoming Ready</li>
+      <li>Existing Pods becoming NotReady (failed readiness probe)</li>
+      <li>Pod deletions (graceful or forced)</li>
+      <li>Pod IP changes</li>
+    </ul>
+    <p>On any of these events, it updates the relevant EndpointSlice — which kube-proxy is also watching. This chain ensures that within milliseconds of a Pod's state changing, the routing rules are updated.</p>
+  </div>
+
+  <div class="subsection">
+    <h3>Why EndpointSlices Replaced Endpoints</h3>
+    <p>The original <span class="inline-code">Endpoints</span> API had a fundamental scaling problem: it stored all Pod IPs for a Service in a <strong>single object</strong>. With Kubernetes supporting millions of Pods and thousands of Services, this caused:</p>
+    <ul>
+      <li><strong>Memory pressure:</strong> A Service with 1000+ backends had a massive single object.</li>
+      <li><strong>Network churn:</strong> Every Pod event re-broadcast the entire object to every watcher (kube-proxy on every node).</li>
+      <li><strong>Hard limit:</strong> Object size limit truncated endpoints at ~1000, silently dropping backends.</li>
+    </ul>
+    <p><strong>EndpointSlices</strong> solve this by splitting the list into chunks of max 100 endpoints. Only the affected slice needs to be updated, dramatically reducing API traffic at scale.</p>
+
+    <div class="diagram">
+      <div class="diagram-title">// Endpoints vs EndpointSlices</div>
+      <pre>
+  OLD: Endpoints (deprecated)       NEW: EndpointSlices (stable v1.21+)
+  ════════════════════════          ═══════════════════════════════════
+
+  Service: my-svc                   Service: my-svc
+  ┌─────────────────────────────┐   ┌──────────────┐ ┌──────────────┐
+  │ Endpoints: my-svc           │   │ Slice 1      │ │ Slice 2      │
+  │ [Pod1, Pod2, Pod3, Pod4,    │   │ [Pod1-Pod100]│ │[Pod101-200]  │
+  │  Pod5, ... Pod1000+]        │   └──────────────┘ └──────────────┘
+  │ ONE HUGE OBJECT             │   ┌──────────────┐
+  │ Every change = full resync  │   │ Slice 3      │
+  └─────────────────────────────┘   │ [Pod201-300] │
+                                    └──────────────┘
+  Problem: add/remove 1 pod         Benefit: add/remove 1 pod =
+  = entire 1000-pod list resent     only affected slice resent
+  to ALL kube-proxy instances
+      </pre>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>Inspecting EndpointSlices</h3>
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">bash — EndpointSlice inspection</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="cmd-prompt">$</span> kubectl get endpointslices
+<span class="cmd-output">NAME                  ADDRESSTYPE   PORTS   ENDPOINTS                    AGE
+backend-svc-xk2p9     IPv4          8080    10.244.1.5,10.244.2.3        10m
+frontend-svc-mn8qr    IPv4          3000    10.244.1.8                   8m
+kubernetes            IPv4          443     10.0.0.1                     10d</span>
+
+<span class="cmd-prompt">$</span> kubectl describe endpointslice backend-svc-xk2p9
+<span class="cmd-output">Name:         backend-svc-xk2p9
+Namespace:    default
+Labels:       kubernetes.io/service-name=backend-svc
+              endpointslice.kubernetes.io/managed-by=endpointslice-controller.k8s.io
+AddressType:  IPv4
+Ports:
+  Name  Protocol  Port  AppProtocol
+  ----  --------  ----  -----------
+  http  TCP       8080  &lt;unset&gt;
+Endpoints:
+  - Addresses:  10.244.1.5
+    Conditions:
+      Ready:       true
+      Serving:     true
+      Terminating: false
+    Hostname:    &lt;unset&gt;
+    NodeName:    node-1
+    Zone:        us-east-1a
+  - Addresses:  10.244.2.3
+    Conditions:
+      Ready:       true
+      Serving:     true
+      Terminating: false
+    Hostname:    &lt;unset&gt;
+    NodeName:    node-2
+    Zone:        us-east-1b</span></pre>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- SECTION 12: KUBE-PROXY DEEP DIVE -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<section class="section" id="s12">
+  <div class="section-header">
+    <span class="section-num">12</span>
+    <h2>kube-proxy Deep Dive</h2>
+  </div>
+
+  <div class="subsection">
+    <h3>kube-proxy Architecture</h3>
+    <p>kube-proxy is a DaemonSet — one Pod per node, running as a privileged pod with access to the host network. It connects to the API server and watches for Service and EndpointSlice events, then programs the node's Linux networking accordingly.</p>
+
+    <div class="diagram">
+      <div class="diagram-title">// kube-proxy Operation</div>
+      <pre>
+  API Server
+      │ Watch Services &amp; EndpointSlices
+      │
+      ▼
+  kube-proxy (DaemonSet, one per node)
+  ┌────────────────────────────────────┐
+  │  Watch loop:                       │
+  │  - Service created/updated/deleted │
+  │  - EndpointSlice changes           │
+  │          │                         │
+  │          ▼                         │
+  │  Rule programmer:                  │
+  │  ┌─────────────┐                   │
+  │  │  iptables   │ (mode: iptables)  │
+  │  │  IPVS       │ (mode: ipvs)      │
+  │  └─────────────┘                   │
+  └────────────────────────────────────┘
+          │ Programs
+          ▼
+  Linux Kernel
+  ┌──────────────────────────────────────────────┐
+  │  netfilter / iptables / IPVS                 │
+  │                                              │
+  │  KUBE-SERVICES chain:                        │
+  │  10.96.45.100:80 → KUBE-SVC-XXXXX           │
+  │                         │                   │
+  │              ┌──────────┼──────────┐        │
+  │              ▼          ▼          ▼        │
+  │         33% DNAT   33% DNAT   34% DNAT      │
+  │         10.244.1.5 10.244.2.3 10.244.3.2    │
+  └──────────────────────────────────────────────┘
+      </pre>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>iptables Mode — How Rules Work</h3>
+    <p>In iptables mode, kube-proxy creates chains of rules using the statistic module for probabilistic load balancing. The math is clever: to evenly split across N pods, each consecutive rule uses probability 1/N, 1/(N-1), 1/(N-2), ..., 1. The result is equal distribution.</p>
+
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">bash — iptables rules deep dive</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="cmd-highlight"># See all kube-proxy-generated rules</span>
+<span class="cmd-prompt">$</span> iptables-save | grep KUBE | head -30
+
+<span class="cmd-highlight"># Main entry point: all traffic to service IPs</span>
+<span class="cmd-prompt">$</span> iptables -t nat -L KUBE-SERVICES -n | grep "10.96.45.100"
+<span class="cmd-output">KUBE-SVC-ABCD  tcp  --  0.0.0.0/0  10.96.45.100  tcp dpt:80</span>
+
+<span class="cmd-highlight"># Load balancing chain (3 pods)</span>
+<span class="cmd-prompt">$</span> iptables -t nat -L KUBE-SVC-ABCD -n
+<span class="cmd-output">KUBE-SEP-1  all  -- 0.0.0.0/0  0.0.0.0/0  statistic mode random probability 0.33333333349
+KUBE-SEP-2  all  -- 0.0.0.0/0  0.0.0.0/0  statistic mode random probability 0.50000000000
+KUBE-SEP-3  all  -- 0.0.0.0/0  0.0.0.0/0</span>
+<span class="cmd-highlight"># Math: 1/3=33%, then 50% of remaining 67%=33%, then 100% of 33% = 33%</span>
+
+<span class="cmd-highlight"># Individual endpoint rules (DNAT)</span>
+<span class="cmd-prompt">$</span> iptables -t nat -L KUBE-SEP-1 -n
+<span class="cmd-output">KUBE-MARK-MASQ  all  -- 10.244.1.5  0.0.0.0/0   (handles hairpin)
+DNAT            tcp  -- 0.0.0.0/0   0.0.0.0/0   tcp to:10.244.1.5:8080</span></pre>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>IPVS Mode — For High Scale</h3>
+    <p>IPVS (IP Virtual Server) is a Linux kernel feature designed for load balancing. Unlike iptables (which uses linear rule chains), IPVS uses hash tables for O(1) lookup — dramatically faster at scale.</p>
+
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">bash — IPVS mode</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="cmd-highlight"># Enable IPVS mode in kube-proxy ConfigMap</span>
+<span class="cmd-prompt">$</span> kubectl edit configmap kube-proxy -n kube-system
+<span class="cmd-output">...
+mode: "ipvs"                  ← change from "" to "ipvs"
+ipvs:
+  scheduler: "rr"             ← round-robin (default)
+  # Other schedulers: lc (least connection), sh (source hash),
+  # dh (destination hash), wrr (weighted round-robin)
+...</span>
+
+<span class="cmd-highlight"># Inspect IPVS rules (on a node with IPVS mode)</span>
+<span class="cmd-prompt">$</span> ipvsadm -Ln
+<span class="cmd-output">IP Virtual Server version 1.2.1 (size=4096)
+Prot LocalAddress:Port Scheduler Flags
+  -&gt; RemoteAddress:Port           Forward Weight ActiveConn InActConn
+TCP  10.96.45.100:80 rr
+  -&gt; 10.244.1.5:8080              Masq    1      0          0
+  -&gt; 10.244.2.3:8080              Masq    1      0          0
+  -&gt; 10.244.3.2:8080              Masq    1      0          0</span></pre>
+    </div>
+
+    <p>IPVS supports more load balancing algorithms than iptables, including Least Connection (ideal for uneven request durations) and Source Hash (for session stickiness without application-level cookies).</p>
+  </div>
+
+  <div class="callout interview">
+    <div class="callout-icon">🎯</div>
+    <div class="callout-body">
+      <div class="callout-title">Interview: iptables vs IPVS mode — when to use which?</div>
+      <p>Use iptables mode for clusters under ~1000 Services — it's simpler, well-tested, and sufficient. Use IPVS for large clusters (1000+ Services) because: (1) O(1) vs O(n) lookup — iptables scans rules linearly; (2) More LB algorithms (rr, lc, sh, dh, wrr); (3) Better connection tracking; (4) Lower CPU on kube-proxy nodes. The tradeoff: IPVS requires kernel modules loaded on all nodes (<span class="inline-code">ip_vs</span>, <span class="inline-code">ip_vs_rr</span>, etc.).</p>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- SECTION 13: TRAFFIC FLOW ANALYSIS -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<section class="section" id="s13">
+  <div class="section-header">
+    <span class="section-num">13</span>
+    <h2>Traffic Flow Analysis</h2>
+  </div>
+
+  <div class="subsection">
+    <h3>Flow 1: Pod → ClusterIP Service → Pod (Same Node)</h3>
+    <div class="diagram">
+      <div class="diagram-title">// Same-node traffic (no network hop needed)</div>
+      <pre>
+  NODE-1
+  ───────────────────────────────────────────────────────────
+
+  Client Pod (10.244.1.5)
+    │
+    │ 1. DNS: "backend-svc" → 10.96.45.100
+    │
+    ▼
+  Packet: SRC=10.244.1.5:54321, DST=10.96.45.100:80
+    │
+    │ 2. Exits Pod via veth pair
+    │
+    ▼
+  Linux Bridge (cbr0)
+    │
+    │ 3. PREROUTING iptables hook fires
+    │    KUBE-SERVICES matches 10.96.45.100:80
+    │    DNAT applied: 10.96.45.100:80 → 10.244.1.8:8080
+    │
+    ▼
+  Packet: SRC=10.244.1.5:54321, DST=10.244.1.8:8080
+    │
+    │ 4. Routing: 10.244.1.0/24 is local! No external hop.
+    │
+    ▼
+  Backend Pod (10.244.1.8) receives packet
+  Response: SRC=10.244.1.8:8080, DST=10.244.1.5:54321
+  (SNAT: conntrack reverses DNAT on return path)
+      </pre>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>Flow 2: External User → LoadBalancer → Service → Pod</h3>
+    <div class="diagram">
+      <div class="diagram-title">// Full external traffic flow</div>
+      <pre>
+  INTERNET
+  User: curl http://api.myapp.com/users
+    │
+    │  1. DNS: api.myapp.com → 52.45.123.200 (Cloud LB public IP)
+    │
+    ▼
+  AWS NLB (52.45.123.200)
+    │
+    │  2. Cloud LB health-checks nodes, picks healthy node
+    │     Routes to Node-2:31245 (NodePort)
+    │
+    ▼
+  NODE-2 (10.0.0.11)
+    │
+    │  3. Packet arrives at Node-2:31245
+    │     SRC: 93.184.216.34:12345 (user's IP)
+    │     DST: 10.0.0.11:31245
+    │
+    │  4. iptables KUBE-NODEPORTS chain matches port 31245
+    │     Routes to KUBE-SVC-XXXXX (ClusterIP service)
+    │
+    │  5. kube-proxy DNAT picks a backend Pod
+    │     DST rewritten to: 10.244.3.2:8080 (Pod on Node-3)
+    │
+    │  6. Packet routed via CNI overlay to Node-3
+    │
+    ▼
+  NODE-3 → Pod-C (10.244.3.2)
+    │
+    │  7. Backend Pod processes request
+    │  8. Response travels back through Node-3 → Node-2 → NLB → User
+    │     conntrack table un-NATted the addresses automatically
+    │
+    ▼
+  User receives HTTP 200 response
+      </pre>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>Connection Tracking (conntrack)</h3>
+    <p>A critical piece of the puzzle that's often overlooked: the Linux kernel's <strong>connection tracking</strong> module. When iptables applies a DNAT rule to rewrite the destination IP, conntrack records this mapping. When the response comes back, conntrack automatically reverses the DNAT — so the response goes back to the original source correctly, without any extra rules needed.</p>
+
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">bash — inspect conntrack table</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="cmd-prompt">$</span> conntrack -L | grep "10.96.45.100"
+<span class="cmd-output">tcp  6  86395  ESTABLISHED src=10.244.1.5 dst=10.96.45.100 sport=54321 dport=80 \
+     src=10.244.1.8 dst=10.244.1.5 sport=8080 dport=54321 [ASSURED] mark=0</span>
+<span class="cmd-highlight"># ↑ Original tuple        ↑ Reply tuple (DNAT reversed)</span></pre>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- SECTION 14: SESSION AFFINITY -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<section class="section" id="s14">
+  <div class="section-header">
+    <span class="section-num">14</span>
+    <h2>Session Affinity</h2>
+  </div>
+
+  <div class="subsection">
+    <h3>What Is Session Affinity?</h3>
+    <p>By default, kube-proxy distributes each request randomly across backends. Session affinity (also called sticky sessions) routes all requests from the same client IP to the same Pod. This is useful for stateful applications that store session data in memory.</p>
+
+    <div class="callout analogy">
+      <div class="callout-icon">☕</div>
+      <div class="callout-body">
+        <div class="callout-title">Analogy: Your Regular Barista</div>
+        <p>Session affinity is like always being served by the same barista who already knows your order. Without affinity, you might get a different barista each time who asks "what can I get you?" — meaning your app has to reload your session data from scratch. With affinity, your "regular barista" (same Pod) already has your context in memory.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>Configuration</h3>
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">yaml — Session affinity configuration</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="y-key">apiVersion</span>: <span class="y-val">v1</span>
+<span class="y-key">kind</span>: <span class="y-val">Service</span>
+<span class="y-key">metadata</span>:
+  <span class="y-key">name</span>: <span class="y-val">web-sticky</span>
+<span class="y-key">spec</span>:
+  <span class="y-key">type</span>: <span class="y-val">ClusterIP</span>
+  <span class="y-key">selector</span>:
+    <span class="y-key">app</span>: <span class="y-val">web</span>
+  <span class="y-key">ports</span>:
+  - <span class="y-key">port</span>: <span class="y-num">80</span>
+    <span class="y-key">targetPort</span>: <span class="y-num">8080</span>
+  <span class="y-key">sessionAffinity</span>: <span class="y-val">ClientIP</span>          <span class="y-comment"># "None" (default) or "ClientIP"</span>
+  <span class="y-key">sessionAffinityConfig</span>:
+    <span class="y-key">clientIP</span>:
+      <span class="y-key">timeoutSeconds</span>: <span class="y-num">10800</span>        <span class="y-comment"># 3 hours (default). Range: 0-86400</span></pre>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">bash — test session affinity</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="cmd-highlight"># Without affinity: responses from different pods</span>
+<span class="cmd-prompt">$</span> for i in {1..5}; do curl -s http://web-svc/podname; done
+<span class="cmd-output">pod-a, pod-c, pod-b, pod-a, pod-c</span>
+
+<span class="cmd-highlight"># With ClientIP affinity: always same pod for same source IP</span>
+<span class="cmd-prompt">$</span> for i in {1..5}; do curl -s http://web-sticky/podname; done
+<span class="cmd-output">pod-b, pod-b, pod-b, pod-b, pod-b  ← always pod-b!</span></pre>
+    </div>
+
+    <div class="callout warning">
+      <div class="callout-icon">⚠️</div>
+      <div class="callout-body">
+        <div class="callout-title">Session Affinity Limitations</div>
+        <p>ClientIP affinity has limitations: (1) It's based on client IP — behind a NAT or proxy, all users share the same IP and hit the same pod, causing uneven load. (2) If the target Pod dies, existing sessions break. (3) It doesn't work well with LoadBalancer type because the source IP seen by kube-proxy is the load balancer's IP, not the real client. For production sticky sessions, use application-level session cookies with Ingress annotations instead.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- SECTION 15: MULTI-PORT SERVICES -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<section class="section" id="s15">
+  <div class="section-header">
+    <span class="section-num">15</span>
+    <h2>Multi-Port Services</h2>
+  </div>
+
+  <div class="subsection">
+    <h3>When You Need Multiple Ports</h3>
+    <p>Many applications expose multiple ports — HTTP and HTTPS, metrics and main API, management and data ports. A single Service can handle all of them. The only rule: <strong>all ports must be named when you have multiple</strong>.</p>
+
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">yaml — Multi-port service with named ports</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="y-key">apiVersion</span>: <span class="y-val">v1</span>
+<span class="y-key">kind</span>: <span class="y-val">Service</span>
+<span class="y-key">metadata</span>:
+  <span class="y-key">name</span>: <span class="y-val">my-app</span>
+<span class="y-key">spec</span>:
+  <span class="y-key">selector</span>:
+    <span class="y-key">app</span>: <span class="y-val">my-app</span>
+  <span class="y-key">ports</span>:
+  - <span class="y-key">name</span>: <span class="y-val">http</span>              <span class="y-comment"># REQUIRED when multiple ports</span>
+    <span class="y-key">protocol</span>: <span class="y-val">TCP</span>
+    <span class="y-key">port</span>: <span class="y-num">80</span>
+    <span class="y-key">targetPort</span>: <span class="y-val">http</span>       <span class="y-comment"># can reference NAMED port on pod</span>
+  - <span class="y-key">name</span>: <span class="y-val">https</span>
+    <span class="y-key">protocol</span>: <span class="y-val">TCP</span>
+    <span class="y-key">port</span>: <span class="y-num">443</span>
+    <span class="y-key">targetPort</span>: <span class="y-val">https</span>
+  - <span class="y-key">name</span>: <span class="y-val">metrics</span>
+    <span class="y-key">protocol</span>: <span class="y-val">TCP</span>
+    <span class="y-key">port</span>: <span class="y-num">9090</span>
+    <span class="y-key">targetPort</span>: <span class="y-num">9090</span>
+    <span class="y-key">appProtocol</span>: <span class="y-val">prometheus.io/metrics</span>  <span class="y-comment"># hint for monitoring tools</span>
+---
+<span class="y-comment"># Pod definition with named ports (flexible — change port numbers later)</span>
+<span class="y-key">apiVersion</span>: <span class="y-val">v1</span>
+<span class="y-key">kind</span>: <span class="y-val">Pod</span>
+<span class="y-key">metadata</span>:
+  <span class="y-key">labels</span>:
+    <span class="y-key">app</span>: <span class="y-val">my-app</span>
+<span class="y-key">spec</span>:
+  <span class="y-key">containers</span>:
+  - <span class="y-key">name</span>: <span class="y-val">app</span>
+    <span class="y-key">image</span>: <span class="y-val">myapp:v1</span>
+    <span class="y-key">ports</span>:
+    - <span class="y-key">name</span>: <span class="y-val">http</span>           <span class="y-comment"># Service targetPort references this name</span>
+      <span class="y-key">containerPort</span>: <span class="y-num">8080</span>
+    - <span class="y-key">name</span>: <span class="y-val">https</span>
+      <span class="y-key">containerPort</span>: <span class="y-num">8443</span>
+    - <span class="y-key">name</span>: <span class="y-val">metrics</span>
+      <span class="y-key">containerPort</span>: <span class="y-num">9090</span></pre>
+    </div>
+
+    <div class="callout tip">
+      <div class="callout-icon">✅</div>
+      <div class="callout-body">
+        <div class="callout-title">Named Ports — The Hidden Power</div>
+        <p>Using named targetPorts (like <span class="inline-code">targetPort: http</span> instead of <span class="inline-code">targetPort: 8080</span>) means you can change the container port number in a future version of your app without updating the Service manifest. The Service always targets the "http" named port — whatever port number that happens to be.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- SECTION 16: BEST PRACTICES -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<section class="section" id="s16">
+  <div class="section-header">
+    <span class="section-num">16</span>
+    <h2>Service Best Practices</h2>
+  </div>
+
+  <div class="subsection">
+    <h3>Production Recommendations</h3>
+
+    <h4>1. Always Define Readiness Probes</h4>
+    <p>Without readiness probes, a Pod is added to Service endpoints as soon as it starts — before your app finishes initializing. Traffic reaches an unready app and fails.</p>
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">yaml — always add readiness probes</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="y-key">readinessProbe</span>:
+  <span class="y-key">httpGet</span>:
+    <span class="y-key">path</span>: <span class="y-val">/ready</span>
+    <span class="y-key">port</span>: <span class="y-num">8080</span>
+  <span class="y-key">initialDelaySeconds</span>: <span class="y-num">10</span>
+  <span class="y-key">periodSeconds</span>: <span class="y-num">5</span>
+  <span class="y-key">failureThreshold</span>: <span class="y-num">3</span>
+<span class="y-key">livenessProbe</span>:
+  <span class="y-key">httpGet</span>:
+    <span class="y-key">path</span>: <span class="y-val">/health</span>
+    <span class="y-key">port</span>: <span class="y-num">8080</span>
+  <span class="y-key">initialDelaySeconds</span>: <span class="y-num">30</span>
+  <span class="y-key">periodSeconds</span>: <span class="y-num">10</span></pre>
+    </div>
+
+    <h4>2. Use DNS Names, Never Hardcode IPs</h4>
+    <p>Always use Service DNS names in your application configuration. Never hardcode Pod IPs (ephemeral) or even ClusterIPs (they can change if a Service is deleted and recreated).</p>
+
+    <h4>3. Namespace Your Services</h4>
+    <p>Use namespaces to separate environments (dev/staging/prod) or teams. Always use FQDN (<span class="inline-code">svc.namespace</span>) when calling across namespaces to avoid ambiguity.</p>
+
+    <h4>4. Prefer LoadBalancer + Ingress over NodePort</h4>
+    <p>For production external access, use an Ingress controller with a LoadBalancer Service rather than exposing multiple NodePort Services directly. One LoadBalancer for all HTTP/HTTPS traffic is more efficient and secure.</p>
+
+    <h4>5. Set Resource Limits</h4>
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">yaml — resource limits prevent noisy neighbors</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="y-key">resources</span>:
+  <span class="y-key">requests</span>:
+    <span class="y-key">cpu</span>: <span class="y-str">"100m"</span>
+    <span class="y-key">memory</span>: <span class="y-str">"128Mi"</span>
+  <span class="y-key">limits</span>:
+    <span class="y-key">cpu</span>: <span class="y-str">"500m"</span>
+    <span class="y-key">memory</span>: <span class="y-str">"512Mi"</span></pre>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>Security Best Practices</h3>
+    <ul>
+      <li><strong>Use NetworkPolicies:</strong> By default, all Pods can reach all Services. Use NetworkPolicy to restrict which Pods can talk to which Services.</li>
+      <li><strong>Avoid NodePort in production:</strong> It exposes ports on all nodes, expanding the attack surface.</li>
+      <li><strong>loadBalancerSourceRanges:</strong> Restrict LoadBalancer access to known IP ranges.</li>
+      <li><strong>Use Ingress with TLS:</strong> Terminate TLS at the Ingress level rather than passing unencrypted traffic through the cluster.</li>
+      <li><strong>Disable externalIPs:</strong> The externalIPs field is deprecated and should not be used.</li>
+    </ul>
+
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">yaml — NetworkPolicy example: isolate backend</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="y-key">apiVersion</span>: <span class="y-val">networking.k8s.io/v1</span>
+<span class="y-key">kind</span>: <span class="y-val">NetworkPolicy</span>
+<span class="y-key">metadata</span>:
+  <span class="y-key">name</span>: <span class="y-val">backend-isolation</span>
+<span class="y-key">spec</span>:
+  <span class="y-key">podSelector</span>:
+    <span class="y-key">matchLabels</span>:
+      <span class="y-key">app</span>: <span class="y-val">backend</span>
+  <span class="y-key">ingress</span>:
+  - <span class="y-key">from</span>:
+    - <span class="y-key">podSelector</span>:
+        <span class="y-key">matchLabels</span>:
+          <span class="y-key">app</span>: <span class="y-val">frontend</span>    <span class="y-comment"># ONLY frontend pods can reach backend</span>
+    <span class="y-key">ports</span>:
+    - <span class="y-key">protocol</span>: <span class="y-val">TCP</span>
+      <span class="y-key">port</span>: <span class="y-num">8080</span></pre>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>Monitoring Your Services</h3>
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">bash — monitoring and observability commands</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="cmd-highlight"># Check service health overview</span>
+<span class="cmd-prompt">$</span> kubectl get svc,ep --all-namespaces
+
+<span class="cmd-highlight"># Watch endpoint changes in real time</span>
+<span class="cmd-prompt">$</span> kubectl get endpoints my-service -w
+
+<span class="cmd-highlight"># Service events (look for errors)</span>
+<span class="cmd-prompt">$</span> kubectl describe svc my-service | tail -20
+
+<span class="cmd-highlight"># kube-proxy metrics (via Prometheus)</span>
+<span class="cmd-prompt">$</span> curl http://localhost:10249/metrics | grep kubeproxy
+
+<span class="cmd-highlight"># CoreDNS metrics</span>
+<span class="cmd-prompt">$</span> kubectl port-forward -n kube-system svc/kube-dns 9153:9153
+<span class="cmd-prompt">$</span> curl http://localhost:9153/metrics | grep coredns_dns</pre>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- SECTION 17: INTERVIEW QUESTIONS -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<section class="section" id="s17">
+  <div class="section-header">
+    <span class="section-num">17</span>
+    <h2>Common Interview Questions</h2>
+  </div>
+
+  <div class="subsection">
+    <h3>Beginner Level</h3>
+
+    <div class="qa-item">
+      <div class="qa-q">What is a Kubernetes Service and why is it needed?</div>
+      <div class="qa-a">A Service is an abstraction that provides a stable network endpoint for a set of Pods. It's needed because Pods have ephemeral IPs that change when Pods restart. A Service provides a stable ClusterIP and DNS name, plus automatic load balancing across healthy Pods. Without Services, applications would need to implement their own service discovery and health-tracking mechanisms.</div>
+    </div>
+
+    <div class="qa-item">
+      <div class="qa-q">What are the four main types of Kubernetes Services?</div>
+      <div class="qa-a">ClusterIP (default, internal-only virtual IP), NodePort (exposes service on a static port on every node, external access via NodeIP:NodePort), LoadBalancer (provisions cloud load balancer with external IP), and ExternalName (DNS CNAME alias to external service). Additionally, Headless (clusterIP: None) is a special variant of ClusterIP.</div>
+    </div>
+
+    <div class="qa-item">
+      <div class="qa-q">How does a Service know which Pods to route traffic to?</div>
+      <div class="qa-a">Through label selectors. The Service defines a selector (e.g., app: backend). The endpoints controller watches for Pods with matching labels that are also Ready (passing readiness probes). It maintains an EndpointSlice with the IPs of these healthy Pods. kube-proxy uses this EndpointSlice to build iptables/IPVS rules on each node.</div>
+    </div>
+
+    <div class="qa-item">
+      <div class="qa-q">What is the difference between port, targetPort, and nodePort in a Service?</div>
+      <div class="qa-a">port is what the Service itself listens on (the ClusterIP port, used by clients). targetPort is the port on the Pod container where the app actually listens. nodePort (NodePort type only) is the port opened on every cluster node for external access. Traffic flow: external:nodePort → ClusterIP:port → Pod:targetPort.</div>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>Intermediate Level</h3>
+
+    <div class="qa-item">
+      <div class="qa-q">What happens internally when you create a ClusterIP Service?</div>
+      <div class="qa-a">1) API server validates and stores the Service in etcd; 2) Allocates a virtual ClusterIP from service-cluster-ip-range; 3) Endpoints controller creates an EndpointSlice populated with healthy matching Pod IPs; 4) kube-proxy on every node detects the new Service and EndpointSlice, programs iptables/IPVS rules for DNAT from ClusterIP to Pod IPs; 5) CoreDNS watches the API and creates an A record mapping the service DNS name to the ClusterIP.</div>
+    </div>
+
+    <div class="qa-item">
+      <div class="qa-q">How does kube-proxy implement load balancing?</div>
+      <div class="qa-a">In iptables mode: it creates probability chains. For N pods, it adds N rules with probabilities 1/N, 1/(N-1), ..., 1, resulting in equal distribution. Each rule DNATs to a specific Pod IP. In IPVS mode: it uses the Linux kernel's IPVS (IP Virtual Server) hash tables, supporting algorithms like round-robin, least-connection, and source hash. IPVS has O(1) lookup vs iptables' O(n), making it better at scale.</div>
+    </div>
+
+    <div class="qa-item">
+      <div class="qa-q">What is a Headless Service and when would you use it?</div>
+      <div class="qa-a">A Headless Service has clusterIP: None — no virtual IP is assigned. DNS returns individual Pod IPs instead of a single VIP. Use it when: clients need to connect to SPECIFIC Pods (e.g., database primary vs replicas), clients implement their own load balancing (Kafka, Cassandra), or with StatefulSets to give each Pod a stable predictable DNS hostname (mysql-0.mysql, mysql-1.mysql, etc.).</div>
+    </div>
+
+    <div class="qa-item">
+      <div class="qa-q">Explain the difference between Endpoints and EndpointSlices.</div>
+      <div class="qa-a">The original Endpoints API stored all Pod IPs for a Service in a single object — causing memory and network issues at scale (truncates at 1000 backends). EndpointSlices (stable since k8s 1.21) split this into chunks of ~100 endpoints. When one Pod changes, only the affected slice is updated and propagated — not the entire backend list. EndpointSlices also support dual-stack (IPv4+IPv6) and carry additional metadata (zone, topology). The old Endpoints API is deprecated since k8s 1.33.</div>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>Advanced Level</h3>
+
+    <div class="qa-item">
+      <div class="qa-q">What is externalTrafficPolicy: Local and what problem does it solve?</div>
+      <div class="qa-a">externalTrafficPolicy: Local prevents kube-proxy from routing traffic received on a NodePort to Pods on OTHER nodes. With the default "Cluster" policy, traffic might hop from Node-1 (which received it) to a Pod on Node-2 — adding latency and performing SNAT (losing the original client IP). With "Local" policy: no extra hop, original client IP is preserved, but load distribution can be uneven (nodes with more Pods receive proportionally less external traffic). Ideal for logging access IPs or reducing inter-node traffic.</div>
+    </div>
+
+    <div class="qa-item">
+      <div class="qa-q">How would you expose a service in a bare-metal Kubernetes cluster without a cloud provider?</div>
+      <div class="qa-a">Options: 1) NodePort — simple but non-standard ports and no HA for node failures; 2) MetalLB — a load balancer implementation for bare-metal that works in L2 mode (ARP/NDP) or L3 mode (BGP). L2 mode: one node announces the VIP and acts as gateway. L3/BGP mode: all nodes announce the VIP via BGP to the router, achieving true load balancing. 3) Ingress with a dedicated ingress controller (nginx, traefik) behind a hardware LB. 4) kube-vip — uses VRRP/BGP for virtual IPs. MetalLB BGP mode is the most production-grade bare-metal solution.</div>
+    </div>
+
+    <div class="qa-item">
+      <div class="qa-q">Explain how topology-aware routing and traffic distribution work.</div>
+      <div class="qa-a">Topology-aware routing (spec.trafficDistribution) lets Services prefer routing to topologically close Pods. With PreferSameZone: if the client Pod is in us-east-1a and there are healthy backends in us-east-1a, traffic preferentially stays in-zone — reducing cross-zone bandwidth costs (which are billed by cloud providers). With PreferSameNode: further prefer pods on the same node. This is a "preference" not a guarantee — if no local pods are available, traffic routes normally. The EndpointSlice controller tags endpoints with zone information, and kube-proxy uses zone hints to build weighted iptables rules.</div>
+    </div>
+
+    <div class="qa-item">
+      <div class="qa-q">How does Kubernetes handle Services during a rolling deployment?</div>
+      <div class="qa-a">The Deployment controller creates new Pods (new ReplicaSet) alongside old ones. As new Pods pass readiness probes, the Endpoints controller adds them to the EndpointSlice. As old Pods are deleted, they're removed from the EndpointSlice first (during graceful termination), then the Pod receives SIGTERM and has terminationGracePeriodSeconds to finish in-flight requests. kube-proxy updates iptables rules in real-time. This ensures zero-downtime: traffic flows to both old and new Pods simultaneously during the rollout, with a smooth transition as new Pods become ready and old Pods drain.</div>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- SECTION 18: TROUBLESHOOTING -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<section class="section" id="s18">
+  <div class="section-header">
+    <span class="section-num">18</span>
+    <h2>Common Troubleshooting Scenarios</h2>
+  </div>
+
+  <div class="trouble-item">
+    <div class="trouble-title">Service Not Reachable from Inside the Cluster</div>
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">bash — debug service unreachability</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="cmd-highlight"># Step 1: Verify service exists and has a ClusterIP</span>
+<span class="cmd-prompt">$</span> kubectl get svc my-service
+<span class="cmd-output">NAME         TYPE        CLUSTER-IP     PORT(S)   AGE
+my-service   ClusterIP   10.96.45.100   80/TCP    5m</span>
+
+<span class="cmd-highlight"># Step 2: Check if endpoints are populated</span>
+<span class="cmd-prompt">$</span> kubectl get endpoints my-service
+<span class="cmd-output">NAME         ENDPOINTS            AGE
+my-service   &lt;none&gt;               5m   ← PROBLEM! No endpoints</span>
+
+<span class="cmd-highlight"># Step 3: Check if pods are running and labeled correctly</span>
+<span class="cmd-prompt">$</span> kubectl get pods -l app=myapp
+<span class="cmd-output">No resources found in default namespace.  ← PROBLEM: wrong label?</span>
+
+<span class="cmd-highlight"># Step 4: Compare service selector to pod labels</span>
+<span class="cmd-prompt">$</span> kubectl describe svc my-service | grep Selector
+<span class="cmd-output">Selector:  app=myapp</span>
+<span class="cmd-prompt">$</span> kubectl get pods --show-labels
+<span class="cmd-output">NAME           LABELS
+backend-pod    app=backend  ← MISMATCH! Service says app=myapp</span>
+
+<span class="cmd-highlight"># Fix: update pod labels or service selector</span>
+<span class="cmd-prompt">$</span> kubectl patch svc my-service -p '{"spec":{"selector":{"app":"backend"}}}'</pre>
+    </div>
+  </div>
+
+  <div class="trouble-item">
+    <div class="trouble-title">DNS Resolution Failing Inside Pods</div>
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">bash — debug DNS failures</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="cmd-highlight"># Test DNS from inside a pod</span>
+<span class="cmd-prompt">$</span> kubectl run dnstest --image=busybox:1.28 --rm -it -- nslookup my-service
+<span class="cmd-output">;; connection timed out; no servers could be reached  ← DNS broken</span>
+
+<span class="cmd-highlight"># Check CoreDNS pods are running</span>
+<span class="cmd-prompt">$</span> kubectl get pods -n kube-system -l k8s-app=kube-dns
+<span class="cmd-output">NAME                       READY   STATUS      RESTARTS
+coredns-5d78c9869d-6bkvw   0/1     OOMKilled   5  ← CoreDNS crashing!</span>
+
+<span class="cmd-highlight"># Check CoreDNS logs</span>
+<span class="cmd-prompt">$</span> kubectl logs -n kube-system -l k8s-app=kube-dns
+<span class="cmd-output">fatal: runtime: out of memory</span>
+
+<span class="cmd-highlight"># Fix: increase CoreDNS memory limits</span>
+<span class="cmd-prompt">$</span> kubectl edit deployment coredns -n kube-system
+<span class="cmd-output"># Increase resources.limits.memory from 170Mi to 512Mi</span>
+
+<span class="cmd-highlight"># Also check: can pod reach CoreDNS IP?</span>
+<span class="cmd-prompt">$</span> kubectl exec debug-pod -- cat /etc/resolv.conf
+<span class="cmd-output">nameserver 10.96.0.10</span>
+<span class="cmd-prompt">$</span> kubectl exec debug-pod -- nc -vz 10.96.0.10 53
+<span class="cmd-output">10.96.0.10 (10.96.0.10:53) open  ← DNS port reachable</span></pre>
+    </div>
+  </div>
+
+  <div class="trouble-item">
+    <div class="trouble-title">NodePort Inaccessible from Outside</div>
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">bash — debug NodePort access</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="cmd-highlight"># Step 1: Confirm NodePort assignment</span>
+<span class="cmd-prompt">$</span> kubectl get svc my-nodeport
+<span class="cmd-output">NAME           TYPE       CLUSTER-IP     PORT(S)        AGE
+my-nodeport    NodePort   10.96.78.200   80:30080/TCP   5m</span>
+
+<span class="cmd-highlight"># Step 2: Get node external IPs</span>
+<span class="cmd-prompt">$</span> kubectl get nodes -o wide
+<span class="cmd-output">NAME     EXTERNAL-IP   STATUS
+node-1   54.23.45.67   Ready</span>
+
+<span class="cmd-highlight"># Step 3: Test connectivity from outside</span>
+<span class="cmd-prompt">$</span> curl -v http://54.23.45.67:30080
+<span class="cmd-output">curl: (7) Failed to connect to 54.23.45.67 port 30080: Connection refused</span>
+
+<span class="cmd-highlight"># Step 4: Check firewall rules (AWS Security Group / GCP Firewall)</span>
+<span class="cmd-output">PROBLEM: AWS Security Group doesn't allow port 30080!
+Fix: Add inbound rule for TCP 30000-32767 from 0.0.0.0/0</span>
+
+<span class="cmd-highlight"># Step 5: Check kube-proxy is running on the node</span>
+<span class="cmd-prompt">$</span> kubectl get pods -n kube-system -l k8s-app=kube-proxy
+<span class="cmd-output">NAME               READY   STATUS    RESTARTS
+kube-proxy-6bkvw   1/1     Running   0</span>
+
+<span class="cmd-highlight"># Step 6: Verify iptables rules exist for the nodeport</span>
+<span class="cmd-prompt">$</span> ssh node-1 "iptables -t nat -L KUBE-NODEPORTS | grep 30080"
+<span class="cmd-output">KUBE-SVC-XYZ  tcp -- 0.0.0.0/0  0.0.0.0/0  tcp dpt:30080</span></pre>
+    </div>
+  </div>
+
+  <div class="trouble-item">
+    <div class="trouble-title">LoadBalancer Stuck in Pending State</div>
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">bash — debug LoadBalancer pending</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="cmd-prompt">$</span> kubectl get svc my-lb
+<span class="cmd-output">NAME     TYPE           CLUSTER-IP     EXTERNAL-IP   PORT(S)   AGE
+my-lb    LoadBalancer   10.96.78.200   &lt;pending&gt;     80/TCP    10m</span>
+
+<span class="cmd-highlight"># Check events on the service</span>
+<span class="cmd-prompt">$</span> kubectl describe svc my-lb
+<span class="cmd-output">Events:
+  Warning  SyncLoadBalancerFailed  Failed to ensure load balancer:
+  failed to create LoadBalancer: UnauthorizedOperation: You are not authorized
+  to perform: elasticloadbalancing:CreateLoadBalancer</span>
+<span class="cmd-output">← IAM permissions issue!</span>
+
+<span class="cmd-highlight"># For minikube/kind (local development):</span>
+<span class="cmd-prompt">$</span> minikube tunnel    <span class="cmd-output">← allocates external IP for local dev</span>
+
+<span class="cmd-highlight"># Check cloud-controller-manager logs</span>
+<span class="cmd-prompt">$</span> kubectl logs -n kube-system -l component=cloud-controller-manager</pre>
+    </div>
+  </div>
+
+  <div class="trouble-item">
+    <div class="trouble-title">Intermittent 502/503 Errors During Deployments</div>
+    <p>This happens when traffic is sent to Pods that are being terminated. The fix is proper graceful shutdown:</p>
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">yaml — graceful shutdown configuration</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="y-key">spec</span>:
+  <span class="y-key">containers</span>:
+  - <span class="y-key">name</span>: <span class="y-val">app</span>
+    <span class="y-key">lifecycle</span>:
+      <span class="y-key">preStop</span>:
+        <span class="y-key">exec</span>:
+          <span class="y-key">command</span>: [<span class="y-str">"/bin/sh"</span>, <span class="y-str">"-c"</span>, <span class="y-str">"sleep 5"</span>]
+          <span class="y-comment"># Give kube-proxy time to update iptables before SIGTERM</span>
+  <span class="y-key">terminationGracePeriodSeconds</span>: <span class="y-num">30</span>  <span class="y-comment"># Time to drain in-flight requests</span></pre>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- SECTION 19: HANDS-ON LABS -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<section class="section" id="s19">
+  <div class="section-header">
+    <span class="section-num">19</span>
+    <h2>Hands-On Labs</h2>
+  </div>
+
+  <div class="callout note">
+    <div class="callout-icon">🔬</div>
+    <div class="callout-body">
+      <div class="callout-title">Prerequisites</div>
+      <p>These labs require a running Kubernetes cluster. Use <span class="inline-code">minikube start</span> or <span class="inline-code">kind create cluster</span> for local testing. For LoadBalancer labs, run <span class="inline-code">minikube tunnel</span> in a separate terminal.</p>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>Lab 1: Create and Explore a ClusterIP Service</h3>
+    <div class="lab-steps">
+      <div class="lab-step">
+        <div class="step-num"></div>
+        <div class="step-content">
+          <h4>Deploy a sample application</h4>
+          <div class="code-block">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+            <pre><span class="cmd-prompt">$</span> kubectl create deployment backend --image=hashicorp/http-echo -- \
+    --text="Hello from backend" --listen=":8080"
+<span class="cmd-prompt">$</span> kubectl scale deployment backend --replicas=3
+<span class="cmd-prompt">$</span> kubectl get pods -l app=backend</pre>
+          </div>
+        </div>
+      </div>
+      <div class="lab-step">
+        <div class="step-num"></div>
+        <div class="step-content">
+          <h4>Expose it as ClusterIP</h4>
+          <div class="code-block">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+            <pre><span class="cmd-prompt">$</span> kubectl expose deployment backend --port=80 --target-port=8080 \
+    --name=backend-svc --type=ClusterIP
+<span class="cmd-prompt">$</span> kubectl get svc backend-svc
+<span class="cmd-prompt">$</span> kubectl get endpoints backend-svc</pre>
+          </div>
+        </div>
+      </div>
+      <div class="lab-step">
+        <div class="step-num"></div>
+        <div class="step-content">
+          <h4>Test from inside the cluster</h4>
+          <div class="code-block">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+            <pre><span class="cmd-prompt">$</span> kubectl run debug --image=curlimages/curl --rm -it --restart=Never -- \
+    sh -c "for i in 1 2 3 4 5; do curl -s backend-svc; echo; done"
+<span class="cmd-output">Hello from backend
+Hello from backend
+Hello from backend
+Hello from backend
+Hello from backend</span>
+<span class="cmd-highlight"># Responses come from different pods (load balanced)!</span></pre>
+          </div>
+        </div>
+      </div>
+      <div class="lab-step">
+        <div class="step-num"></div>
+        <div class="step-content">
+          <h4>Watch endpoints change in real time</h4>
+          <div class="code-block">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+            <pre><span class="cmd-highlight"># Terminal 1: Watch endpoints</span>
+<span class="cmd-prompt">$</span> kubectl get endpoints backend-svc -w
+
+<span class="cmd-highlight"># Terminal 2: Scale deployment</span>
+<span class="cmd-prompt">$</span> kubectl scale deployment backend --replicas=5
+<span class="cmd-output">← Watch Terminal 1: two new IPs appear instantly!</span></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>Lab 2: NodePort Service</h3>
+    <div class="lab-steps">
+      <div class="lab-step">
+        <div class="step-num"></div>
+        <div class="step-content">
+          <h4>Create NodePort Service</h4>
+          <div class="code-block">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+            <pre><span class="cmd-prompt">$</span> kubectl expose deployment backend --port=80 --target-port=8080 \
+    --name=backend-nodeport --type=NodePort
+<span class="cmd-prompt">$</span> kubectl get svc backend-nodeport
+<span class="cmd-output">NAME               TYPE       PORT(S)        
+backend-nodeport   NodePort   80:31234/TCP   ← auto-assigned NodePort</span></pre>
+          </div>
+        </div>
+      </div>
+      <div class="lab-step">
+        <div class="step-num"></div>
+        <div class="step-content">
+          <h4>Access from outside (minikube)</h4>
+          <div class="code-block">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+            <pre><span class="cmd-prompt">$</span> minikube ip
+<span class="cmd-output">192.168.49.2</span>
+<span class="cmd-prompt">$</span> curl http://192.168.49.2:31234
+<span class="cmd-output">Hello from backend</span>
+
+<span class="cmd-highlight"># Or use minikube service command:</span>
+<span class="cmd-prompt">$</span> minikube service backend-nodeport --url
+<span class="cmd-output">http://192.168.49.2:31234</span></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>Lab 3: Headless Service with StatefulSet</h3>
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">bash — headless service lab</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="cmd-highlight"># Apply headless service + statefulset</span>
+<span class="cmd-prompt">$</span> cat &lt;&lt;EOF | kubectl apply -f -
+apiVersion: v1
+kind: Service
+metadata:
+  name: headless-demo
+spec:
+  clusterIP: None
+  selector:
+    app: stateful-app
+  ports:
+  - port: 80
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: stateful-app
+spec:
+  serviceName: headless-demo
+  replicas: 3
+  selector:
+    matchLabels:
+      app: stateful-app
+  template:
+    metadata:
+      labels:
+        app: stateful-app
+    spec:
+      containers:
+      - name: app
+        image: hashicorp/http-echo
+        args: ["--text=\$(HOSTNAME)", "--listen=:80"]
+        env:
+        - name: HOSTNAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+EOF
+
+<span class="cmd-highlight"># Verify: headless service has no ClusterIP</span>
+<span class="cmd-prompt">$</span> kubectl get svc headless-demo
+<span class="cmd-output">NAME            TYPE        CLUSTER-IP   EXTERNAL-IP   PORT(S)
+headless-demo   ClusterIP   None         &lt;none&gt;        80/TCP</span>
+
+<span class="cmd-highlight"># Test: DNS returns ALL pod IPs</span>
+<span class="cmd-prompt">$</span> kubectl run dns-test --image=busybox --rm -it --restart=Never -- \
+    nslookup headless-demo
+<span class="cmd-output">Name: headless-demo.default.svc.cluster.local
+Address: 10.244.1.5    ← stateful-app-0
+Address: 10.244.2.3    ← stateful-app-1  
+Address: 10.244.3.2    ← stateful-app-2</span>
+
+<span class="cmd-highlight"># Connect to SPECIFIC pod by name:</span>
+<span class="cmd-prompt">$</span> kubectl run dns-test --image=curlimages/curl --rm -it --restart=Never -- \
+    curl stateful-app-0.headless-demo
+<span class="cmd-output">stateful-app-0  ← exact pod responded!</span></pre>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>Lab 4: Debug a Broken Service</h3>
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">bash — complete service debugging toolkit</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="cmd-highlight"># 1. Check service and selector</span>
+<span class="cmd-prompt">$</span> kubectl get svc broken-svc -o yaml | grep selector -A 5
+
+<span class="cmd-highlight"># 2. Check if pods match selector</span>
+<span class="cmd-prompt">$</span> kubectl get pods --selector=&lt;paste-selector-here&gt;
+
+<span class="cmd-highlight"># 3. Check endpoints</span>
+<span class="cmd-prompt">$</span> kubectl get endpoints broken-svc
+<span class="cmd-prompt">$</span> kubectl describe endpoints broken-svc  <span class="cmd-output">← check NotReadyAddresses</span>
+
+<span class="cmd-highlight"># 4. Check pod readiness</span>
+<span class="cmd-prompt">$</span> kubectl describe pod &lt;pod-name&gt; | grep -A 10 Conditions
+
+<span class="cmd-highlight"># 5. Test direct pod access (bypass service)</span>
+<span class="cmd-prompt">$</span> kubectl exec debug-pod -- curl http://&lt;pod-ip&gt;:&lt;port&gt;
+
+<span class="cmd-highlight"># 6. Test DNS</span>
+<span class="cmd-prompt">$</span> kubectl run test --image=busybox --rm -it --restart=Never -- \
+    nslookup broken-svc
+
+<span class="cmd-highlight"># 7. Test ClusterIP directly (bypass DNS)</span>
+<span class="cmd-prompt">$</span> CLUSTER_IP=$(kubectl get svc broken-svc -o jsonpath='{.spec.clusterIP}')
+<span class="cmd-prompt">$</span> kubectl exec debug-pod -- curl http://${CLUSTER_IP}
+
+<span class="cmd-highlight"># 8. Check kube-proxy iptables rules</span>
+<span class="cmd-prompt">$</span> kubectl exec -n kube-system kube-proxy-xxx -- \
+    iptables -t nat -L | grep ${CLUSTER_IP}</pre>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- SECTION 20: END-TO-END SUMMARY -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<section class="section" id="s20">
+  <div class="section-header">
+    <span class="section-num">20</span>
+    <h2>Internal Working Summary</h2>
+  </div>
+
+  <div class="subsection">
+    <h3>The Complete Picture: What Happens When a Request Hits a Service</h3>
+
+    <div class="diagram">
+      <div class="diagram-title">// Complete End-to-End: Service Request Lifecycle</div>
+      <pre>
+  ═══════════════════════════════════════════════════════════════════════
+  CONTROL PLANE (etcd + API server + controllers)
+  ═══════════════════════════════════════════════════════════════════════
+
+  You run: kubectl apply -f service.yaml
+                │
+                ▼
+  ┌─────────────────────────────────────────────────────────┐
+  │ 1. API Server validates YAML                             │
+  │    - Allocates ClusterIP from service-cluster-ip-range  │
+  │    - Stores Service object in etcd                       │
+  └─────────────────────────────────────────────────────────┘
+                │ API Watch Events
+      ┌─────────┼──────────┐
+      ▼         ▼          ▼
+  ┌────────┐ ┌────────┐ ┌────────┐
+  │Endpoint│ │kube-   │ │CoreDNS │
+  │ Ctrl   │ │proxy   │ │        │
+  └────┬───┘ └────┬───┘ └────┬───┘
+       │           │          │
+  Creates      Programs    Creates
+  EndpointSlice iptables/  DNS A record
+  (healthy pods)  IPVS    (svcname → ClusterIP)
+                rules on
+                each node
+
+  ═══════════════════════════════════════════════════════════════════════
+  DATA PLANE (the actual packet journey)
+  ═══════════════════════════════════════════════════════════════════════
+
+  Client App Code
+       │
+       │ 1. DNS lookup: "my-service"
+       ▼
+  /etc/resolv.conf → CoreDNS (10.96.0.10)
+       │
+       │ 2. CoreDNS returns: 10.96.45.100 (ClusterIP)
+       ▼
+  TCP Connection: SRC=10.244.1.5:54321, DST=10.96.45.100:80
+       │
+       │ 3. Packet exits pod via veth pair into cbr0 bridge
+       ▼
+  Linux Kernel - netfilter hook (PREROUTING)
+       │
+       │ 4. iptables KUBE-SERVICES chain matches 10.96.45.100:80
+       │    KUBE-SVC-XXXX chain: probability picks Pod-B (33%)
+       │    DNAT: DST rewritten to 10.244.2.3:8080
+       │    conntrack records: {orig: ClusterIP:80 → Pod-B:8080}
+       ▼
+  Routing Table: 10.244.2.0/24 → Node-2 (via CNI overlay)
+       │
+       │ 5. Packet travels over CNI tunnel (VXLAN/WireGuard/etc.)
+       ▼
+  Node-2 receives packet, decapsulates
+       │
+       │ 6. Packet delivered to Pod-B's veth
+       ▼
+  Pod-B (10.244.2.3) processes request
+
+  Response path:
+  Pod-B → conntrack reverses DNAT → Client Pod
+       (10.244.2.3:8080 → 10.244.1.5:54321)
+  Client sees response from original DST: 10.96.45.100:80 ✓
+      </pre>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>Key Components Summary Table</h3>
+    <table>
+      <tr><th>Component</th><th>Role</th><th>When It Acts</th><th>Where It Runs</th></tr>
+      <tr><td><strong>API Server</strong></td><td>Validates, stores Service objects, allocates ClusterIP</td><td>kubectl apply time</td><td>Control plane</td></tr>
+      <tr><td><strong>etcd</strong></td><td>Persistent storage for Service, EndpointSlice state</td><td>All CRUD operations</td><td>Control plane</td></tr>
+      <tr><td><strong>Endpoints Controller</strong></td><td>Watches Pods, maintains EndpointSlice with healthy Pod IPs</td><td>Pod state changes</td><td>kube-controller-manager</td></tr>
+      <tr><td><strong>kube-proxy</strong></td><td>Programs iptables/IPVS rules for traffic routing on each node</td><td>Service/Endpoint changes</td><td>DaemonSet on every node</td></tr>
+      <tr><td><strong>CoreDNS</strong></td><td>Creates DNS records mapping service names to ClusterIPs</td><td>Service created/deleted</td><td>Pods in kube-system</td></tr>
+      <tr><td><strong>conntrack</strong></td><td>Tracks NAT state for connection persistence on return path</td><td>Every connection</td><td>Linux kernel on nodes</td></tr>
+      <tr><td><strong>CNI Plugin</strong></td><td>Provides actual cross-node packet routing for Pod IPs</td><td>Every cross-node packet</td><td>DaemonSet + kernel on nodes</td></tr>
+      <tr><td><strong>Cloud Controller</strong></td><td>Provisions external load balancers for LoadBalancer Services</td><td>LoadBalancer type created</td><td>Cloud provider component</td></tr>
+    </table>
+  </div>
+
+  <div class="subsection">
+    <h3>Mental Model: The Service Isn't a Process</h3>
+    <div class="callout tip">
+      <div class="callout-icon">💡</div>
+      <div class="callout-body">
+        <div class="callout-title">The Most Important Insight</div>
+        <p>The most important thing to understand about Kubernetes Services is that <strong>there is no process, no proxy, and no load balancer running on behalf of ClusterIP Services</strong>. The ClusterIP doesn't exist on any network interface. No port is open. It's purely a programming abstraction implemented via iptables/IPVS rules in the Linux kernel on every node — rules that intercept matching packets and DNAT them to real Pod IPs. The "magic" happens entirely in the Linux kernel's networking stack, programmed by kube-proxy. This is what makes it so efficient and scalable — there's no additional process in the data path.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>Quick Reference Cheat Sheet</h3>
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">bash — Complete kubectl reference for Services</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="cmd-highlight">## CREATE</span>
+kubectl create svc clusterip my-svc --tcp=80:8080
+kubectl create svc nodeport my-svc --tcp=80:8080 --node-port=30080
+kubectl expose deployment my-deploy --port=80 --target-port=8080 --type=LoadBalancer
+
+<span class="cmd-highlight">## READ / INSPECT</span>
+kubectl get svc                                    <span class="cmd-output"># list all services</span>
+kubectl get svc -o wide                            <span class="cmd-output"># with extra info</span>
+kubectl get svc --all-namespaces                   <span class="cmd-output"># across all namespaces</span>
+kubectl describe svc my-svc                        <span class="cmd-output"># full details + events</span>
+kubectl get svc my-svc -o yaml                     <span class="cmd-output"># full YAML</span>
+kubectl get endpoints my-svc                       <span class="cmd-output"># see backend pod IPs</span>
+kubectl get endpointslices -l kubernetes.io/service-name=my-svc
+
+<span class="cmd-highlight">## GET SPECIFIC FIELDS</span>
+kubectl get svc my-svc -o jsonpath='{.spec.clusterIP}'
+kubectl get svc my-svc -o jsonpath='{.status.loadBalancer.ingress[0].ip}'
+kubectl get svc my-svc -o jsonpath='{.spec.ports[0].nodePort}'
+
+<span class="cmd-highlight">## DEBUG</span>
+kubectl run debug --image=busybox --rm -it --restart=Never -- nslookup my-svc
+kubectl run debug --image=curlimages/curl --rm -it --restart=Never -- curl my-svc
+kubectl port-forward svc/my-svc 8080:80            <span class="cmd-output"># tunnel to local machine</span>
+
+<span class="cmd-highlight">## EDIT / PATCH</span>
+kubectl edit svc my-svc
+kubectl patch svc my-svc -p '{"spec":{"type":"NodePort"}}'
+
+<span class="cmd-highlight">## DELETE</span>
+kubectl delete svc my-svc
+
+<span class="cmd-highlight">## WATCH</span>
+kubectl get svc -w                                 <span class="cmd-output"># watch for changes</span>
+kubectl get endpoints my-svc -w                   <span class="cmd-output"># watch endpoint changes</span></pre>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<div style="text-align:center; padding: 48px 0 0; color: var(--text-muted); font-size: 13px; font-family: 'JetBrains Mono', monospace;">
+  Kubernetes Services Masterclass — Senior Instructor Edition<br>
+  <span style="color: var(--accent)">20 Topics · Complete Reference</span>
+</div>
+
+</main>
+</div>
+
+<!-- BACK TO TOP -->
+<a href="#" class="back-top">↑</a>
+
+<script>
+function copyCode(btn) {
+  const pre = btn.closest('.code-block').querySelector('pre');
+  const text = pre.innerText.replace(/^\$ /gm, '').replace(/^\/\/.*\n/gm, '');
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = 'copied!';
+    setTimeout(() => btn.textContent = 'copy', 2000);
+  });
+}
+
+// Highlight active sidebar link on scroll
+const sections = document.querySelectorAll('.section[id]');
+const sidebarLinks = document.querySelectorAll('.sidebar-link');
+
+const obs = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      sidebarLinks.forEach(l => l.classList.remove('active'));
+      const active = document.querySelector(`.sidebar-link[href="#${e.target.id}"]`);
+      if (active) active.classList.add('active');
+    }
+  });
+}, { rootMargin: '-20% 0px -70% 0px' });
+
+sections.forEach(s => obs.observe(s));
+</script>
+
+</body>
+</html>
